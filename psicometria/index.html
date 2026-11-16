@@ -109,6 +109,8 @@ footer{max-width:1180px;margin:0 auto;padding:18px 16px 30px;font-size:.78rem;co
 .chart .cell{stroke:var(--card);stroke-width:1}
 .chart .bar{stroke:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.casebar{grid-column:1/-1;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--line,#8884)}.casenote{margin:6px 0 0}.casefoot{grid-column:1/-1;opacity:.8;font-size:.85em}
+.trail{padding-left:20px}.trail li{margin:8px 0}.trail .btn{margin-right:6px}
 </style>
 </head>
 <body>
@@ -124,7 +126,7 @@ footer{max-width:1180px;margin:0 auto;padding:18px 16px 30px;font-size:.78rem;co
 </div>
 <footer><p style="margin:0 0 6px">Laboratório Interativo de Psicometria · Criação, concepção didática e autoria: Prof. Dr. Tauily Claussen D'Escragnolle Taunay · © 2026. Todos os direitos reservados.</p>
 <p style="margin:0 0 6px">É permitido o uso em sala de aula e o estudo individual. Reprodução, modificação, redistribuição ou uso comercial, no todo ou em parte, dependem de autorização prévia e expressa do autor. Ao citar, referencie o autor e o nome da ferramenta.</p>
-<p style="margin:0">Ferramenta didática; todos os dados são simulados (fictícios). Seu progresso fica salvo apenas neste navegador.</p></footer>
+<p style="margin:0">Ferramenta didática; todos os dados são simulados (fictícios). Seu progresso fica salvo apenas neste navegador. WAIS-III e BDI-II são instrumentos de terceiros, citados apenas como exemplo didático; marcas e direitos pertencem aos seus titulares.</p></footer>
 <script>
 /* ===== MOTOR ESTATÍSTICO (sem DOM) ===== */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -241,7 +243,18 @@ function difLR(y,s,grp){const n=y.length,M=[s.map((v,i)=>[1,v]),s.map((v,i)=>[1,
  const nag=l=>{const cs=1-Math.exp(2*(l0-l)/n),mx=1-Math.exp(2*l0/n);return cs/mx;};
  const R=F.map(f=>nag(f.ll)),chi2=Math.max(2*(F[2].ll-F[0].ll),0),chiU=Math.max(2*(F[1].ll-F[0].ll),0),chiN=Math.max(2*(F[2].ll-F[1].ll),0);
  return{chi2,chiU,chiN,p2:chi2sf(chi2,2),pU:chi2sf(chiU,1),pN:chi2sf(chiN,1),dR2:R[2]-R[0],bGrp:F[1].b[2]};}
-if(typeof module!=='undefined')module.exports={logitFit,difLR,fitBifactor,icc2,mulberry32,makeNormals,getZ,clamp,sum,mean,vari,sd,stdz,cor,col,corMat,chol,sampleFromR,invLogDet,eigenSym,normCdf,normPdf,chi2sf,cronbach,itemStats,meanOffDiag,paf,varimax,promax,tidyLoad,parallelAnalysis,kmo,bartlett,fitCFA,normInv,cdfW,bvn,polychoric,polyMat,polyMatV,polychoricFull,fitDWLS,grpStats,mgSpec,mgFit,P2pl,info2pl,cvi,gammaP,mmul,Tr};
+/* AFC geral: estrutura simples, F fatores; ho=true -> fatores de 2ª ordem (phi_ij=g_i*g_j) */
+function fitGen(S,n,fac,ho){const p=S.length,F=Math.max(...fac)+1,ldS=invLogDet(S).logdet,nPhi=F>1?(ho?F:F*(F-1)/2):0,pairs=[];for(let a=0;a<F;a++)for(let b=a+1;b<F;b++)pairs.push([a,b]);
+ const parts=th=>{const lam=th.slice(0,p).map(v=>clamp(v,-.98,.98));const Ph=Array.from({length:F},(_,i)=>Array.from({length:F},(_,j)=>i===j?1:0));
+  if(F>1){if(ho){const g=th.slice(p,p+F).map(v=>clamp(v,-.99,.99));for(const[a,b]of pairs)Ph[a][b]=Ph[b][a]=g[a]*g[b];}else pairs.forEach(([a,b],k)=>{const v=.99*Math.tanh(th[p+k]);Ph[a][b]=Ph[b][a]=v;});}return{lam,Ph};};
+ const sig=th=>{const{lam,Ph}=parts(th);return Array.from({length:p},(_,i)=>Array.from({length:p},(_,j)=>i===j?1:lam[i]*lam[j]*Ph[fac[i]][fac[j]]));};
+ const f0=th=>{const M=sig(th),r=invLogDet(M);if(!r.inv)return 1e6;let tr=0;for(let i=0;i<p;i++)for(let j=0;j<p;j++)tr+=S[i][j]*r.inv[j][i];let pen=0;th.slice(0,p).forEach(v=>{if(Math.abs(v)>.99)pen+=1e3*(Math.abs(v)-.99)**2;});return r.logdet+tr-ldS-p+pen;};
+ let best=null;for(const a of[.6,.8]){const x0=new Array(p).fill(a).concat(F>1?(ho?new Array(F).fill(.7):new Array(nPhi).fill(.5)):[]);const r=bfgsR(f0,x0,300);if(!best||r.f<best.f)best=r;}
+ const{lam,Ph}=parts(best.x);const M=sig(best.x);const chi=(n-1)*Math.max(best.f,0),k=p+nPhi,df=p*(p-1)/2-k,chi0=-(n-1)*ldS,df0=p*(p-1)/2;
+ const cfi=Math.min(1,1-Math.max(chi-df,0)/Math.max(chi-df,chi0-df0,1e-9)),tli=((chi0/df0)-(chi/df))/((chi0/df0)-1),rmsea=Math.sqrt(Math.max((chi-df)/(df*(n-1)),0));
+ let ss=0,c=0;const resid=S.map((r,i)=>r.map((v,j)=>{const d=v-M[i][j];if(j<i){ss+=d*d;c++;}return d;}));const srmr=Math.sqrt(ss/(p*(p+1)/2));
+ return{lam,Ph,chi,df,cfi,tli,rmsea,srmr,resid,bic:chi+k*Math.log(n),aic:chi+2*k,k};}
+if(typeof module!=='undefined')module.exports={fitGen,logitFit,difLR,fitBifactor,icc2,mulberry32,makeNormals,getZ,clamp,sum,mean,vari,sd,stdz,cor,col,corMat,chol,sampleFromR,invLogDet,eigenSym,normCdf,normPdf,chi2sf,cronbach,itemStats,meanOffDiag,paf,varimax,promax,tidyLoad,parallelAnalysis,kmo,bartlett,fitCFA,normInv,cdfW,bvn,polychoric,polyMat,polyMatV,polychoricFull,fitDWLS,grpStats,mgSpec,mgFit,P2pl,info2pl,cvi,gammaP,mmul,Tr};
 /* ===== UI: auxiliares ===== */
 const $=(s,r=document)=>r.querySelector(s);
 const SVGT=['svg','g','path','line','rect','circle','text','polyline','polygon','title'];
@@ -254,7 +267,7 @@ const pct=(x,d=0)=>fn(x*100,d)+'%';
 function slider(parent,o,cb){const wrap=el('label',{class:'ctl'},parent);const top=el('span',{class:'cl'},wrap);el('span',{},top,o.label);const v=el('b',{class:'cv'},top);const inp=el('input',{type:'range',min:o.min,max:o.max,step:o.step,value:o.val},wrap);const f=o.fmt||(x=>fn(x,o.dec==null?2:o.dec));v.textContent=f(parseFloat(o.val));const api={get:()=>parseFloat(inp.value),set(x){inp.value=x;v.textContent=f(parseFloat(inp.value));},el:inp,wrap};inp.addEventListener('input',()=>{v.textContent=f(api.get());cb&&cb(api.get());});return api;}
 function check(parent,label,val,cb){const w=el('label',{class:'ctl chk'},parent);const i=el('input',{type:'checkbox'},w);i.checked=!!val;el('span',{},w,label);i.addEventListener('change',()=>cb&&cb(i.checked));return{get:()=>i.checked,el:i,wrap:w};}
 let _rid=0;
-function radios(parent,label,opts,val,cb){const name='r'+(++_rid);const w=el('div',{class:'ctl',role:'radiogroup','aria-label':label},parent);el('span',{class:'cl'},w,label);const row=el('div',{class:'rrow'},w);let cur=val;const inputs=[];opts.forEach(([v,t])=>{const l=el('label',{class:'pill'},row);const i=el('input',{type:'radio',name},l);i.checked=(v===val);inputs.push([v,i]);el('span',{},l,t);i.addEventListener('change',()=>{if(i.checked){cur=v;cb&&cb(v);}});});return{get:()=>cur,set(v){cur=v;inputs.forEach(([x,i])=>i.checked=(x===v));}};}
+function radios(parent,label,opts,val,cb){const name='r'+(++_rid);const w=el('div',{class:'ctl',role:'radiogroup','aria-label':label},parent);el('span',{class:'cl'},w,label);const row=el('div',{class:'rrow'},w);let cur=val;const inputs=[];opts.forEach(([v,t])=>{const l=el('label',{class:'pill'},row);const i=el('input',{type:'radio',name},l);i.checked=(v===val);inputs.push([v,i]);el('span',{},l,t);i.addEventListener('change',()=>{if(i.checked){cur=v;cb&&cb(v);}});});return{wrap:w,get:()=>cur,set(v){cur=v;inputs.forEach(([x,i])=>i.checked=(x===v));}};}
 function btn(parent,text,cb,cls){const b=el('button',{type:'button',class:'btn '+(cls||'')},parent,text);b.addEventListener('click',cb);return b;}
 /* gráficos SVG */
 function chart(box,o={}){
@@ -308,6 +321,13 @@ function quiz(parent,mid,items,o={}){
   perm.forEach(oi=>{const t=q.o[oi];const b=el('button',{type:'button',class:'opt'},card,t);btns.push(b);byOrig[oi]=b;b.addEventListener('click',()=>{btns.forEach(x=>x.disabled=true);const ok=(oi===q.a);b.classList.add(ok?'right':'wrong');if(!ok)byOrig[q.a].classList.add('right');fb.style.display='block';fb.innerHTML=(ok?'<b class="ok">✓ Correto.</b> ':'<b class="no">✗ Não é essa.</b> ')+q.why;answered++;if(ok)score++;P.q[key]=ok?1:(P.q[key]||0);saveP();refreshNav();if(answered===items.length&&o.summary){sum_.style.display='block';sum_.innerHTML=o.summary(score,items.length);}});});
   card.appendChild(fb);});
  sec.appendChild(sum_);return sec;}
+
+/* seletor de exemplo didático (casos: WAIS-III, BDI-II) */
+function caseBar(ctx,cases,update){const w=el('div',{class:'casebar'});ctx.ctl.insertBefore(w,ctx.ctl.firstChild);
+ const note=el('p',{class:'cap casenote'},w);
+ const foot=el('p',{class:'cap casefoot'},ctx.ch,'Exemplo didático: dados fictícios, simulados a partir da estrutura publicada do instrumento. Não reproduzem itens, normas nem resultados do manual.');foot.hidden=true;
+ const r=radios(w,'Exemplo didático',cases.map(c=>[c.k,c.t]),cases[0].k,k=>{const c=cases.find(x=>x.k===k);c.set();note.innerHTML=c.note||'';foot.hidden=!c.fict;update();});
+ return r;}
 /* ===== MÓDULOS ===== */
 const MODS=[];
 const UNITS=['Fundamentos','Fidedignidade','Validade','Modelos e uso dos escores','Fechamento'];
@@ -332,6 +352,9 @@ build(ctx){
   ctx.read(`Fidedignidade amostral = <b>${fn(relHat)}</b> · r(T, X) = <b>${fn(rTX)}</b> (o esperado é √ρ = ${fn(Math.sqrt(rel))}) · erro padrão de medida = <b>${fn(sdE,1)}</b> pontos T.<br>Com corte em T = ${cut}, <b>${nFP+nFN}</b> de ${N} pessoas (${fn((nFP+nFN)/N*100,1)}%) trocam de lado só por causa do erro: ${nFP} falsos positivos e ${nFN} falsos negativos.`);
   ctx.apa(`Em uma amostra simulada (<i>N</i> = ${N}), a fidedignidade do escore (razão entre a variância do escore verdadeiro e a do observado) foi ρ = ${ap(relHat)}, com erro padrão de medida de ${fn(sdE,1)} pontos T. A correlação entre escores observados e verdadeiros foi <i>r</i> = ${ap(rTX)}. Com ponto de corte em T = ${cut}, ${fn((nFP+nFN)/N*100,1)}% dos participantes seriam classificados em categoria diferente da verdadeira.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sl.set(.8);sc.set(60);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>QI total (fictício):</b> fidedignidade muito alta, mas quem está perto do corte ainda pode ser classificado de outra forma numa nova aplicação.',set(){sl.set(.97);sc.set(60);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> mesmo com fidedignidade alta, pessoas próximas ao corte de triagem podem mudar de categoria por erro de medida.',set(){sl.set(.92);sc.set(60);}}],()=>update());
  return{update};},
 exp:['Reduza a fidedignidade para 0,40: a nuvem se abre e as classificações trocadas se multiplicam.','Leve a fidedignidade a 0,99: a nuvem quase colapsa sobre a diagonal (X ≈ T).','Mude o corte para 70, onde há poucas pessoas: o erro importa mais para quem está perto do corte.'],
 defs:`<dl class="defs"><dt>Modelo clássico</dt><dd><span class="fx">X = T + E</span>. O erro E tem média zero e é independente do traço verdadeiro T.</dd>
@@ -375,6 +398,8 @@ build(ctx){
   const mn=Math.min(...rits),mx=Math.max(...rits);
   ctx.apa(`As correlações item-total corrigidas variaram de ${ap(mn)} a ${ap(mx)}. O coeficiente alfa de Cronbach da escala de ${K} itens foi α = ${ap(al)}${bad.length?`; os itens ${bad.join(', ')} apresentaram correlação item-total corrigida inferior a ,30`:''}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sl.set(.6);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> 21 itens (0 a 3) com cargas moderadas. Observe a correlação item-total corrigida e o α se o item for excluído antes de decidir manter ou remover itens.',set(){sl.set(.55);}}],()=>update());
  return{update};},
 exp:['Marque “item sem relação”: a r item-total do item 8 cai a ~0 e o α sobe se ele for excluído.','Marque “invertido” sem recodificar: r negativa e α baixo. Depois marque “recodificar” e compare.','Reduza a carga média para 0,35: vários itens ficam abaixo de 0,30 ao mesmo tempo.'],
 defs:`<dl class="defs"><dt>Média do item (dificuldade/popularidade)</dt><dd>Em itens de acerto, a proporção de acertos; em escalas de concordância, o nível médio de concordância.</dd>
@@ -419,6 +444,8 @@ build(ctx){
   ctx.read(`α = <b>${fn(al)}</b> · ω (1 fator) = <b>${fn(om)}</b> · correlação média entre itens = <b>${fn(rb)}</b> · 1º e 2º autovalores = <b>${fn(ev[0])}</b> e <b>${fn(ev[1])}</b>.${warn}${spr>0.1&&om-al>.005?' Com cargas desiguais, o α subestima a fidedignidade e o ω fica acima dele.':''}`);
   ctx.apa(`A consistência interna da escala (${k} itens, <i>N</i> = ${N}) foi α = ${ap(al)} e ω ${two?'(modelo de 1 fator, aproximação)':''}= ${ap(om)}. A correlação média entre os itens foi <i>r̄</i> = ${ap(rb)}${two?`; o segundo autovalor da matriz de correlações foi ${fn(ev[1])}, o que sugere mais de uma dimensão, de modo que o α deve ser interpretado com cautela`:''}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sk.set(10);sl.set(.6);ss.set(0);rd.set(1);sp.set(.4);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> 21 itens e duas dimensões correlacionadas (cognitivo-afetiva e somático-motivacional), com φ alto. Observe: o α do total é alto, mas há duas dimensões reais.',set(){sk.set(21);sl.set(.6);ss.set(.1);rd.set(2);sp.set(.7);}}],()=>update());
  return{update};},
 exp:['Com 1 dimensão e k = 5, aumente k até 30: o α sobe mesmo sem melhorar nenhum item.','Escolha 2 dimensões com φ = 0,3: o α fica em torno de 0,72, aceitável, porém há dois autovalores maiores que 1: o α não revela a multidimensionalidade.','Aumente a diferença entre cargas: o ω fica acima do α, pois os itens deixam de ser tau-equivalentes.'],
 defs:`<dl class="defs"><dt>Alfa de Cronbach</dt><dd><span class="fx">α = k/(k−1) · (1 − Σσ²<sub>i</sub> / σ²<sub>total</sub>)</span>. Depende da covariância média entre itens e do número de itens.</dd>
@@ -461,6 +488,8 @@ build(ctx){
   bC.innerHTML=`<table class="tbl"><thead><tr><th>Coeficiente</th><th>Valor</th><th>O que mede</th></tr></thead><tbody><tr><td>r de Pearson</td><td>${fn(rObs)}</td><td>Ordenação relativa; ignora diferença de médias</td></tr><tr><td>CCI consistência, (3,1)</td><td>${fn(ic.icc31)}</td><td>Como o r, para escores em escala comum; ignora a mudança sistemática</td></tr><tr><td>CCI acordo absoluto, (2,1)</td><td>${fn(ic.icc21)}</td><td>Penaliza a mudança sistemática: é o coeficiente do teste-reteste</td></tr><tr><td>CCI acordo, média de 2 medidas, (2,k)</td><td>${fn(ic.icc2k)}</td><td>Se o escore final for a média das duas aplicações</td></tr></tbody></table><p class="cap">EPM pelo CCI(2,1) = <b>${fn(semI,1)}</b> · diferença mínima detectável (MDC95 = 1,96·√2·EPM) = <b>${fn(mdc,1)}</b> pontos. Uma mudança individual menor que o MDC95 não se distingue do erro de medida. Diferença média observada: ${fn(mean(X2)-mean(X1),1)} ponto(s).</p>`;
   ctx.apa(`A fidedignidade teste-reteste foi ρ = ${ap(rho)} (<i>DP</i> = ${S}); o coeficiente de correlação intraclasse (acordo absoluto, modelo de efeitos mistos de duas vias, medida única) foi CCI = ${ap(ic.icc21)} e a diferença mínima detectável a 95% foi de ${fn(mdc,1)} pontos. O erro padrão de medida foi de ${fn(sem,1)} pontos, resultando em erro padrão de medida de ${fn(sem,1)} pontos. Segundo o índice de mudança confiável (Jacobson &amp; Truax, 1991), diferenças superiores a ${fn(diff,1)} pontos entre aplicações excedem o esperado pelo erro de medida (IC95%). Para um escore observado de ${x}, o intervalo de confiança de 95% foi de ${fn(x-1.96*sem,0)} a ${fn(x+1.96*sem,0)}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sr.set(.85);sd_.set(15);ssh.set(0);sx.set(115);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>QI total (fictício):</b> escala com média 100 e DP 15, fidedignidade teste-reteste alta e um pequeno efeito de prática na 2ª aplicação. Compare r, CCI de acordo absoluto, EPM e MDC95: a mudança do paciente de 115 para outro valor é real ou erro de medida?',set(){sr.set(.95);sd_.set(15);ssh.set(3);sx.set(115);}}],()=>update());
  return{update};},
 exp:['Reduza ρ para 0,70: a faixa de mudança confiável se alarga bastante.','Aumente a mudança sistemática para 8 pontos: o r quase não muda, mas o CCI de acordo absoluto cai (o CCI de consistência, não).','Observe que cerca de 5% dos pontos caem fora da faixa mesmo sem mudança real: por isso uma única “mudança” isolada pede cautela.','Mova o escore observado para longe de 100: o intervalo de Kelley se desloca para a média, enquanto o tradicional fica simétrico em X.'],
 defs:`<dl class="defs"><dt>Teste-reteste</dt><dd>Correlação (ou, melhor, coeficiente de correlação intraclasse com acordo absoluto) entre duas aplicações. Depende do intervalo: curto demais gera efeito de memória e prática; longo demais mistura mudança real.</dd>
@@ -497,6 +526,8 @@ build(ctx){
   ctx.read(`Com ${N} juízes, <b>${keep}</b> de 10 itens atendem ao limiar. S-CVI/Ave = <b>${fn(ave)}</b>.${N<=5?' Com poucos juízes, qualquer discordância reprova o item.':''} Barras verdes: manter; azuis: revisar; laranja: excluir.`);
   ctx.apa(`A validade de conteúdo foi avaliada por ${N} juízes especialistas, que julgaram a relevância de cada item em escala de 1 a 4 (itens relevantes: 3 ou 4). O I-CVI variou de ${ap(Math.min(...rows.map(r=>r.I)))} a ${ap(Math.max(...rows.map(r=>r.I)))}, e o S-CVI/Ave foi ${ap(ave)}. Foram mantidos ${keep} de 10 itens segundo o critério de I-CVI ${N<=5?'= 1,00':'≥ ,78'} (Lynn, 1986, conforme sintetizado por Polit &amp; Beck, 2006).`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(6);sb.set(0);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>Adaptação do BDI-II (fictício):</b> após tradução e retrotradução, um comitê de juízes avalia relevância e clareza de cada item. Acompanhe o I-CVI e o S-CVI/Ave.',set(){sn.set(8);sb.set(-.05);}}],()=>update());
  return{update};},
 exp:['Com 3 juízes, apenas a concordância total é aceita: basta um discordante para reprovar um item.','Aumente para 10 juízes: o limiar cai para 0,78 e itens com 8 de 10 passam a ser mantidos.','Reduza a “qualidade geral” para −0,20: cada vez mais itens caem para “revisar” ou “excluir”.'],
 defs:`<dl class="defs"><dt>Painel de juízes</dt><dd>Especialistas no construto e na população-alvo avaliam relevância (e, em geral, clareza) de cada item em escala de 4 pontos, de 1 (não relevante) a 4 (muito relevante).</dd>
@@ -533,6 +564,9 @@ build(ctx){
   ctx.read(`r(A, B) observada = <b>${fn(rAB)}</b> (esperada: ρ·√(r<sub>A</sub>·r<sub>B</sub>) = ${fn(pred)}) · corrigida para atenuação = <b>${fn(corr)}</b> · máximo observável = √(r<sub>A</sub>·r<sub>B</sub>) = <b>${fn(rmax)}</b>.<br>Convergente (A–B) = <b>${fn(rAB)}</b> versus discriminante (A–C) = <b>${fn(rAC)}</b>: ${rAB>rAC+.15?'<span class="ok">a convergência supera a discriminação, como previsto</span>':'<span class="wr">a diferença é pequena; as evidências são fracas</span>'}.${corr>1?' <span class="wr">A correlação corrigida passou de 1,00, algo que ocorre por erro amostral; não é uma estimativa válida.</span>':''}`);
   ctx.apa(`A medida A correlacionou-se com a medida B, que avalia o mesmo construto, em <i>r</i> = ${ap(rAB)} (evidência convergente), e com a medida C, de construto distinto, em <i>r</i> = ${ap(rAC)} (evidência discriminante), <i>N</i> = ${N}. Dadas as fidedignidades das medidas (${ap(ra)} e ${ap(rb)}), a correlação máxima observável era ${ap(rmax)}; corrigida para atenuação, a correlação entre A e B foi ${ap(Math.min(corr,1))}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sr.set(.8);sa.set(.8);sb.set(.7);sc.set(.15);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>WAIS-III (fictício):</b> A = QI total; B = outro teste de inteligência; C = medida de um traço não cognitivo. Espera-se correlação alta A–B e baixa A–C.',set(){sr.set(.9);sa.set(.97);sb.set(.9);sc.set(.1);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> A = BDI-II; B = outra medida de depressão; C = medida de ansiedade (relacionada, mas construto distinto). A correlação A–C moderada não invalida a validade discriminante.',set(){sr.set(.85);sa.set(.92);sb.set(.85);sc.set(.45);}}],()=>update());
  return{update};},
 exp:['Coloque a correlação verdadeira A–B em 1,00 e as fidedignidades em 0,64 e 0,81: a correlação observada fica em torno de 0,72.','Aumente a correlação verdadeira A–C para 0,70: a evidência discriminante some.','Leve as fidedignidades a 0,99: a correlação observada se aproxima da verdadeira.'],
 defs:`<dl class="defs"><dt>Validade convergente</dt><dd>Medidas do mesmo construto (ou de construtos teoricamente próximos) correlacionam-se na direção e na magnitude previstas.</dd>
@@ -583,6 +617,8 @@ build(ctx){
   ctx.read(`Com ${K} categorias e assimetria ${fn(sh)}: r de Pearson média = <b>${fn(rp)}</b> (viés <b>${fn(bp,0)}%</b>), policórica média = <b>${fn(rq)}</b>, verdadeira = <b>${fn(truth)}</b>. Carga média na AFE: <b>${fn(ld(Rp))}</b> (Pearson) contra <b>${fn(ld(Rq))}</b> (policórica); verdadeira ${fn(l)}.${K<=3||Math.abs(sh)>=.75?' <span class="wr">Poucas categorias e/ou respostas assimétricas pioram a subestimação de Pearson.</span>':''}${n<=300?' Com n pequeno, a policórica fica mais instável (pontos mais dispersos).':''}`);
   ctx.apa(`Como os itens são ordinais (${K} categorias de resposta), as correlações entre eles foram estimadas por correlações policóricas, com limiares obtidos das proporções marginais e coeficiente estimado por máxima verossimilhança (Olsson, 1979). A correlação policórica média foi ${ap(rq)} (correlação de Pearson média: ${ap(rp)}). A consistência interna foi estimada pelo alfa ordinal (α = ${ap(al(rq))}) e a análise fatorial foi conduzida sobre a matriz policórica (<i>N</i> = ${n}).`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(500);sK.set(5);ss.set(0);sl.set(.7);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>Itens do BDI-II (fictícios):</b> 4 categorias (0 a 3), com respostas concentradas nas categorias baixas em amostras não clínicas. É o cenário típico em que Pearson subestima a relação entre itens.',set(){sn.set(500);sK.set(4);ss.set(.75);sl.set(.7);}}],()=>sched());
  return{update};},
 exp:['Coloque 2 categorias e assimetria +1: a correlação de Pearson (phi) cai muito, e a policórica (tetracórica) recupera o valor verdadeiro.','Aumente para 7 categorias com assimetria 0: as duas se aproximam, e Pearson passa a funcionar razoavelmente.','Mantenha 7 categorias e leve a assimetria a +1: Pearson volta a subestimar, mesmo com muitas categorias.','Reduza n para 200: os pontos da policórica se espalham mais em torno do valor verdadeiro.'],
 defs:`<dl class="defs"><dt>Ideia</dt><dd>Supõe-se que cada item ordinal vem da categorização de uma variável contínua latente com distribuição normal; os <b>limiares</b> separam as categorias. A policórica é a correlação (de Pearson) entre as duas variáveis latentes. Com 2 categorias, chama-se <b>tetracórica</b>.</dd>
@@ -628,6 +664,8 @@ build(ctx){
   ctx.read(`KMO = <b>${fn(km)}</b> · Bartlett χ²(${bt_.df}) = <b>${fn(bt_.chi,1)}</b>, p ${fpv(bt_.p)} · Fatores sugeridos: análise paralela = <b>${nPA}</b>, Kaiser (autovalor &gt; 1) = <b>${nK}</b>${nK!==nPA?' <span class="wr">(os critérios divergem)</span>':''} · Verdadeiro = <b>${m}</b> · Extraindo <b>${mu}</b>, a variância comum explicada é <b>${fn(varExp*100,0)}%</b>.`);
   ctx.apa(`Realizou-se uma análise fatorial exploratória com extração por eixos principais e rotação ${mu>1?(rt.get()==='promax'?'promax':'varimax'):'(não aplicável a um fator)'} (<i>n</i> = ${n}; ${p} itens). A adequação da amostra foi satisfatória (KMO = ${ap(km)}; teste de Bartlett: χ²(${bt_.df}) = ${fn(bt_.chi,1)}, <i>p</i> ${fpv(bt_.p)}). A análise paralela indicou ${nPA} fator(es), solução que explicou ${fn(varExp*100,0)}% da variância comum. As cargas fatoriais variaram de ${ap(Math.min(...L.map((r,i)=>Math.max(...r.map(Math.abs)))))} a ${ap(Math.max(...L.map(r=>Math.max(...r.map(Math.abs)))))}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(300);tr.set(2);sl.set(.65);pf.set(.3);ex.set(0);rt.set('promax');}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> duas dimensões (cognitivo-afetiva e somático-motivacional) fortemente correlacionadas. Compare Varimax e Promax e veja o que a rotação oblíqua revela.',set(){sn.set(400);tr.set(2);sl.set(.65);pf.set(.6);ex.set(0);rt.set('promax');}}],()=>update());
  return{update};},
 exp:['Com 2 fatores e φ = 0,50, compare varimax e promax: só a promax recupera a correlação entre os fatores.','Reduza n para 100: as estimativas dos autovalores ficam mais instáveis; compare a análise paralela com o critério de Kaiser.','Force 1 fator (ou 3) quando há 2: veja os itens se misturarem ou um fator “fantasma” aparecer.'],
 defs:`<dl class="defs"><dt>AFE × ACP</dt><dd>A AFE modela a variância <b>comum</b> entre itens (comunalidades); a análise de componentes principais usa a variância total e não é um modelo de fatores.</dd>
@@ -655,7 +693,7 @@ build(ctx){
  const sd2=slider(ctx.ctl,{label:'Correlação residual real entre os itens 1 e 2',min:0,max:.4,step:.05,val:0},()=>update());
  const md=radios(ctx.ctl,'Modelo ajustado',[[1,'1 fator'],[2,'2 fatores correlacionados']],1,()=>update());
  const bR=el('div',{class:'cbox'},ctx.ch),bT=el('div',{class:'cbox scroll'},ctx.ch);
- function update(){
+ function updG(){
   const n=sn.get(),lm=sl.get(),phi=sf.get(),dl=sd2.get(),two=md.get()===2;
   const R=Array.from({length:p},(_,i)=>Array.from({length:p},(_,j)=>i===j?1:lm*lm*((i<6)===(j<6)?1:phi)));R[0][1]=R[1][0]=lm*lm+dl*(1-lm*lm);
   const S=corMat(sampleFromR(R,n,Zf));const fac=Array.from({length:p},(_,i)=>two&&i>=6?1:0);const ft=fitCFA(S,n,fac,two);
@@ -669,8 +707,36 @@ build(ctx){
   ctx.read(`Modelo de <b>${two?'2 fatores correlacionados':'1 fator'}</b>: CFI = <b>${fn(ft.cfi,3)}</b>, RMSEA = <b>${fn(ft.rmsea,3)}</b>, SRMR = <b>${fn(ft.srmr,3)}</b>. ${ok?'<span class="ok">O ajuste é bom.</span>':'<span class="no">O ajuste é insatisfatório.</span>'}${!two&&phi<.9?' Há duas dimensões reais, e o modelo de 1 fator não as representa: veja os blocos de resíduos nos itens 1–6 e 7–12.':''}${dl>0&&phi>=.9?' A correlação residual entre I1 e I2 aparece como célula escura na matriz.':''}`);
   ctx.apa(`Testou-se por AFC (máxima verossimilhança; <i>N</i> = ${n}) um modelo de ${two?'dois fatores correlacionados':'um fator'}. O ajuste foi ${ok?'adequado':'insatisfatório'}: χ²(${ft.df}) = ${fn(ft.chi,1)}, <i>p</i> ${fpv(ft.pv)}; CFI = ${ap(ft.cfi,3)}; TLI = ${ap(ft.tli,3)}; RMSEA = ${ap(ft.rmsea,3)}; SRMR = ${ap(ft.srmr,3)}. As cargas padronizadas variaram de ${ap(Math.min(...ft.lam))} a ${ap(Math.max(...ft.lam))}${two?` e a correlação entre os fatores foi ${ap(ft.phi)}`:''}. Recomenda-se informar também o intervalo de confiança de 90% do RMSEA.`);
  }
+ const sGs=slider(ctx.ctl,{label:'Força do fator geral (g)',min:.5,max:1.05,step:.05,val:1},()=>update());
+ const sLq=slider(ctx.ctl,{label:'Qualidade dos subtestes (cargas)',min:.7,max:1.1,step:.05,val:1},()=>update());
+ const mW=radios(ctx.ctl,'Modelo para os resíduos',[[1,'1 fator'],[2,'Verbal e Execução'],[4,'4 fatores'],[5,'2ª ordem']],4,()=>update());
+ const wl=['Voc','Sem','Inf','CF','Cub','RM','Ari','Dig','SNL','Cód','PS'],fW4=[0,0,0,1,1,1,2,2,2,3,3],fW2=[0,0,0,1,1,1,0,0,0,1,1],fW1=new Array(11).fill(0);
+ const gW=[.9,.8,.75,.55],lW=[.85,.8,.75,.65,.8,.75,.7,.65,.75,.7,.65];
+ let caseK='g';
+ function showW(on){[sl,sf,sd2].forEach(x=>x.wrap.style.display=on?'none':'');md.wrap.style.display=on?'none':'';[sGs,sLq].forEach(x=>x.wrap.style.display=on?'':'none');mW.wrap.style.display=on?'':'none';}
+ showW(false);
+ function update(){return caseK==='wais'?updW():updG();}
+ function updW(){
+  const n=sn.get(),gs=sGs.get(),lq=sLq.get();
+  const lam=lW.map(v=>Math.min(v*lq,.95)),g=gW.map(v=>Math.min(v*gs,.97));
+  const R=Array.from({length:11},(_,i)=>Array.from({length:11},(_,j)=>i===j?1:lam[i]*lam[j]*(fW4[i]===fW4[j]?1:g[fW4[i]]*g[fW4[j]])));
+  const S=corMat(sampleFromR(R,n,getZ(1501,n,11)));
+  const M=[['1 fator (QI total)',fW1,0,1],['2 fatores (Verbal/Execução)',fW2,0,2],['4 fatores (CV, OP, MO, VP)',fW4,0,4],['4 fatores + 2ª ordem (g)',fW4,1,5]];
+  const F=M.map(([nm,f,ho])=>fitGen(S,n,f,!!ho)),bi=F.reduce((b,x,i)=>x.bic<F[b].bic?i:b,0);
+  const sel=F[M.findIndex(x=>x[3]===mW.get())];
+  heat(bR,sel.resid,wl,{max:.2,label:'Resíduos de correlação do modelo selecionado'});
+  el('p',{class:'cap'},bR,'Subtestes: Vocabulário, Semelhanças, Informação (CV); Completar Figuras, Cubos, Raciocínio Matricial (OP); Aritmética, Dígitos, Seq. Números e Letras (MO); Código, Procurar Símbolos (VP).');
+  const ok=x=>x.cfi>=.95&&x.rmsea<=.06&&x.srmr<=.08;
+  let h='<table class="tbl"><thead><tr><th>Modelo</th><th>χ² (gl)</th><th>CFI</th><th>RMSEA</th><th>SRMR</th><th>BIC</th><th>Ajuste</th></tr></thead><tbody>';
+  F.forEach((x,i)=>{h+=`<tr${i===bi?' style="font-weight:600"':''}><td>${M[i][0]}</td><td>${fn(x.chi,1)} (${x.df})</td><td>${fn(x.cfi,3)}</td><td>${fn(x.rmsea,3)}</td><td>${fn(x.srmr,3)}</td><td>${fn(x.bic,0)}</td><td class="${ok(x)?'ok':'no'}">${ok(x)?'✓':'✗'}</td></tr>`;});
+  h+=`</tbody></table><p class="cap">Menor BIC (em negrito) = melhor equilíbrio entre ajuste e parcimônia. Verbal e Execução é um modelo de <b>dois fatores correlacionados</b>, não bifatorial; o bifatorial (g mais fatores específicos) está no módulo 12.</p>`;bT.innerHTML=h;
+  ctx.read(`O melhor modelo pelo BIC é <b>${M[bi][0]}</b>. Um fator: CFI = ${fn(F[0].cfi,3)}; Verbal e Execução: CFI = ${fn(F[1].cfi,3)}; quatro fatores: CFI = ${fn(F[2].cfi,3)}. ${F[2].bic-F[3].bic>0?'O modelo de 2ª ordem ajusta praticamente como o de 4 fatores correlacionados, com menos parâmetros.':''}`);
+  ctx.apa(`Quatro modelos concorrentes foram comparados por AFC (máxima verossimilhança; <i>N</i> = ${n}): um fator, dois fatores correlacionados, quatro fatores correlacionados e quatro fatores com fator de segunda ordem. O modelo de quatro fatores correlacionados apresentou ajuste ${ok(F[2])?'adequado':'insatisfatório'} (χ²(${F[2].df}) = ${fn(F[2].chi,1)}; CFI = ${ap(F[2].cfi,3)}; RMSEA = ${ap(F[2].rmsea,3)}; SRMR = ${ap(F[2].srmr,3)}), superior ao de um fator (CFI = ${ap(F[0].cfi,3)}) e ao de dois fatores (CFI = ${ap(F[1].cfi,3)}). O menor BIC foi o do modelo “${M[bi][0]}”.`);
+ }
+ caseBar(ctx,[{k:'g',t:'Genérico',set(){caseK='g';showW(false);}},
+  {k:'wais',t:'WAIS-III',fict:1,note:'<b>WAIS-III (fictício):</b> 11 subtestes e quatro fatores correlacionados, explicados por um fator geral. Compare quatro modelos: 1 fator (QI total), Verbal e Execução, 4 fatores (CV, OP, MO, VP) e 4 fatores com fator de 2ª ordem.',set(){caseK='wais';showW(true);}}],()=>update());
  return{update};},
-exp:['Com φ real = 0,50 e modelo de 1 fator, o ajuste é ruim. Troque para 2 fatores: o ajuste fica bom.','Com φ real = 1,00 e correlação residual 0, o modelo de 1 fator ajusta bem.','Com φ = 1,00 e correlação residual 0,30, procure a célula escura entre I1 e I2 no mapa de resíduos.','Aumente n com ajuste “quase bom”: o χ² cresce e o p fica significativo, enquanto RMSEA e CFI mudam pouco.'],
+exp:['Exemplo WAIS-III: o BIC favorece o modelo de 2ª ordem (mais parcimonioso), embora o de 4 fatores correlacionados ajuste tão bem quanto ele. Reduza a força do g para 0,5 e veja o que muda nos resíduos de 1 e 2 fatores.','Com φ real = 0,50 e modelo de 1 fator, o ajuste é ruim. Troque para 2 fatores: o ajuste fica bom.','Com φ real = 1,00 e correlação residual 0, o modelo de 1 fator ajusta bem.','Com φ = 1,00 e correlação residual 0,30, procure a célula escura entre I1 e I2 no mapa de resíduos.','Aumente n com ajuste “quase bom”: o χ² cresce e o p fica significativo, enquanto RMSEA e CFI mudam pouco.'],
 defs:`<dl class="defs"><dt>Ideia</dt><dd>A AFC compara a matriz de correlações observada com a que o modelo implica. Se o modelo é bom, os resíduos são pequenos.</dd>
 <dt>χ² e graus de liberdade</dt><dd>Testa o ajuste exato. É muito sensível ao tamanho da amostra: com n grande, rejeita modelos praticamente aceitáveis.</dd>
 <dt>CFI e TLI (incrementais)</dt><dd>Comparam o modelo ao modelo nulo (itens não correlacionados). Referência usual ≥ 0,95.</dd>
@@ -721,6 +787,8 @@ build(ctx){
   ctx.read(`Com ${K} categorias e assimetria ${fn(sh)}: carga média = <b>${fn(mm)}</b> pelo ML sobre Pearson contra <b>${fn(md)}</b> pelo DWLS (verdadeira ${fn(l)}). φ estimado = <b>${fn(ml.phi)}</b> (ML) e <b>${fn(dw.phi)}</b> (DWLS); verdadeiro ${fn(phi)}.${(l-mm)/l>.06?' <span class="wr">Tratar as categorias como contínuas subestima as cargas nesta configuração.</span>':' <span class="ok">Aqui os dois estimadores concordam bastante: tratar como contínuo é aceitável.</span>'}`);
   ctx.apa(`Os itens (${K} categorias de resposta) foram tratados como ordinais. O modelo de dois fatores correlacionados foi estimado por mínimos quadrados ponderados diagonais (DWLS) sobre a matriz de correlações policóricas (<i>N</i> = ${n}), procedimento que corresponde às estimativas pontuais do estimador WLSMV. As cargas padronizadas tiveram média de ${ap(md)} e a correlação entre fatores foi ${ap(dw.phi)}. Estatísticas de ajuste robustas (CFI, TLI e RMSEA escalonados) devem ser obtidas no software de análise.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(500);sK.set(4);ss.set(.5);sl.set(.7);sf.set(.5);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> itens 0 a 3, assimétricos, em duas dimensões (cognitivo-afetiva e somático-motivacional) com correlação alta. Compare o ML sobre Pearson com o DWLS sobre policóricas.',set(){sn.set(500);sK.set(4);ss.set(.75);sl.set(.7);sf.set(.7);}}],()=>sched());
  return{update};},
 exp:['Escolha 2 categorias e assimetria +0,75: o ML sobre Pearson subestima as cargas e φ; o DWLS recupera as cargas.','Com 7 categorias e assimetria 0, os dois estimadores quase coincidem: tratar como contínuo é aceitável.','Mantenha 4 categorias e aumente a assimetria: o viés do ML cresce.','Reduza n para 200: o DWLS continua em torno das cargas verdadeiras, com mais variação entre os itens.'],
 defs:`<dl class="defs"><dt>ML sobre Pearson (“tratar como contínuo”)</dt><dd>Supõe variáveis contínuas com distribuição normal multivariada. Com poucas categorias e respostas assimétricas, subestima cargas, infla o χ² e distorce erros-padrão.</dd>
@@ -777,6 +845,9 @@ build(ctx){
   ctx.read(`Nível de invariância sustentado: <b>${lvl}</b>. ${ok[2]?`Com invariância escalar, comparar médias latentes é justificável: κ̂ (B − A) = <b>${fn(u2.kap)}</b> DP, variância do fator em B = ${fn(u2.psi)}.`:ok[1]?'<span class="wr">Cargas equivalentes, mas interceptos não: diferenças nas médias observadas podem refletir viés do item e não diferença real no construto.</span>':ok[0]?'<span class="no">As cargas diferem entre os grupos: o item não se relaciona com o construto do mesmo jeito.</span>':'<span class="no">A estrutura não se sustenta nem como configural.</span>'}${!ok[0]&&n<=150?' <span class="wr">Com poucos participantes por grupo o RMSEA fica instável e pode rejeitar até estruturas corretas: aumente n.</span>':''}${(dl>0||dt>0)&&!part?' Dica: marque “invariância parcial” para liberar o item 3 e veja o ajuste voltar.':''}`);
   ctx.apa(`Testou-se a invariância de medida por AFC multigrupo (máxima verossimilhança; ${n} participantes por grupo). O modelo configural apresentou ${ok[0]?'ajuste adequado':'ajuste insatisfatório'} (χ²(${F[0].df}) = ${fn(F[0].chi,1)}; CFI = ${ap(F[0].cfi,3)}; RMSEA = ${ap(F[0].rmsea,3)}). A restrição das cargas (invariância métrica) produziu ΔCFI = ${ap(F[1].cfi-F[0].cfi,3)}, e a restrição adicional dos interceptos (invariância escalar), ΔCFI = ${ap(F[2].cfi-F[1].cfi,3)}, adotando-se o critério de ΔCFI ≥ −,010 (Cheung &amp; Rensvold, 2002). Concluiu-se por invariância ${lvl==='nenhum'?'não sustentada':lvl}${part?', com o item 3 livre (invariância parcial)':''}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(400);sk.set(.5);sl.set(0);st.set(0);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>WAIS-III (fictício):</b> comparação entre dois grupos (por exemplo, faixas de escolaridade). Um subteste tem carga menor em um dos grupos: a invariância métrica deve falhar (ΔCFI abaixo de −0,01).',set(){sn.set(500);sk.set(.3);sl.set(.3);st.set(0);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> comparação entre dois grupos. Um item de conteúdo somático tem intercepto maior em um grupo: a invariância escalar deve falhar, e comparar as médias do escore total sem checá-la seria enviesado.',set(){sn.set(500);sk.set(.3);sl.set(0);st.set(.4);}}],()=>update());
  return{update};},
 exp:['Deixe tudo em zero e κ = 0,5: os três modelos ajustam e a invariância escalar se sustenta, apesar da diferença real de médias.','Aumente Δλ para 0,30: a invariância métrica cai (ΔCFI negativo), e o gráfico de cargas mostra o item 3 diferente.','Zere Δλ e aumente Δτ para 0,5: a métrica passa, mas a escalar cai; no gráfico de médias, o item 3 foge da linha implicada.','Com a falha ligada, marque “invariância parcial”: liberar um único item recupera o ajuste.'],
 defs:`<dl class="defs"><dt>Invariância configural</dt><dd>Mesma estrutura (mesmos itens no mesmo fator) em todos os grupos, com parâmetros livres. É o ponto de partida.</dd>
@@ -824,6 +895,9 @@ build(ctx){
   ctx.read(`ω total = <b>${fn(f.omT)}</b> · ω hierárquico (ωH) = <b>${fn(f.omH)}</b> · ECV = <b>${fn(f.ecv)}</b> · α = <b>${fn(al)}</b>. ${verdict}${ls<lsReq-1e-9?` <span class="wr">λs limitado a ${fn(ls,2)}: com λg = ${fn(lg,2)}, cargas maiores deixariam variância residual negativa.</span>`:''}${hw}`);
   ctx.apa(`Um modelo bifatorial (um fator geral e ${G} fatores específicos ortogonais) foi estimado por máxima verossimilhança (<i>N</i> = ${n}) e mostrou ajuste melhor que o modelo unifatorial (CFI = ${ap(f.cfi)} vs. ${ap(f1.cfi)}; RMSEA = ${ap(f.rmsea)} vs. ${ap(f1.rmsea)}). O ômega total foi ω<sub>T</sub> = ${ap(f.omT)} e o ômega hierárquico, ω<sub>H</sub> = ${ap(f.omH)}, ou seja, ${fn(f.omH/f.omT*100,0)}% da variância confiável do escore total é atribuível ao fator geral. A variância comum explicada pelo fator geral (ECV) foi ${ap(f.ecv)}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(500);sg.set(.6);ss.set(.4);sG.set(3);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>WAIS-III (fictício):</b> um fator geral (QI total) e quatro fatores específicos (CV, OP, MO, VP), com 12 indicadores simulados, 3 por índice. Veja o quanto do escore total é, de fato, geral (ωH).',set(){sn.set(600);sg.set(.65);ss.set(.35);sG.set(4);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> fator geral de depressão e duas subescalas (cognitivo-afetiva e somático-motivacional). Com apenas 2 fatores específicos, o bifatorial tende a ser instável: leia o aviso de solução no limite.',set(){sn.set(1000);sg.set(.6);ss.set(.35);sG.set(2);}}],()=>update());
  return{update};},
 exp:['Aumente λs para 0,60 com λg = 0,40: o α continua alto, mas ωH cai bastante; o escore total deixa de ser “geral”.','Reduza λs para 0,20: o modelo unifatorial passa a se ajustar bem e o ωH se aproxima do ω total.','Use 2 subescalas: o bifatorial fica instável (caso de Heywood); com mais fatores específicos a solução se estabiliza.'],
 defs:`<dl class="defs"><dt>Modelo bifatorial</dt><dd>Cada item carrega em um <b>fator geral</b> e em um <b>fator específico</b> (subescala), todos ortogonais. Permite separar quanto da variância de cada item é geral e quanto é específica.</dd>
@@ -927,6 +1001,9 @@ build(ctx){
   ctx.read(`Item 5: χ²(2) = <b>${fn(d5.chi2,1)}</b>, p ${fpv(d5.p2)} · ΔR² = <b>${fn(d5.dR2,3)}</b> (classe ${cls(d5.dR2)[0]}). Outros itens sinalizados (falsos positivos): <b>${nFP}</b> de 9${imp>0&&db===0&&da===0?'. Mesmo com impacto de '+fn(imp,1)+' DP, sem DIF o teste não deve sinalizar: grupos com habilidades diferentes não implicam DIF.':'.'}${da>0&&db===0&&n<800?' <span class="wr">O DIF não uniforme exige amostras maiores para ser detectado.</span>':''}`);
   ctx.apa(`O funcionamento diferencial dos itens foi investigado por regressão logística (Swaminathan &amp; Rogers, 1990), com o escore total como variável de pareamento (<i>n</i> = ${n} por grupo). Para o item 5, o teste conjunto foi χ²(2) = ${fn(d5.chi2,1)}, <i>p</i> ${fpv(d5.p2)}, com ΔR² de Nagelkerke = ${ap(d5.dR2)} (classe ${cls(d5.dR2)[0]}, segundo Jodoin &amp; Gierl, 2001)${corr?'; os valores de p foram ajustados pelo método de Holm para 10 comparações':''}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sn.set(800);sb.set(1);sa.set(0);si.set(.5);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>WAIS-III (fictício):</b> grupos com diferença real grande de habilidade (impacto) e um item com DIF uniforme. Impacto sozinho não é DIF: confira quais itens são sinalizados.',set(){sn.set(1000);sb.set(1);sa.set(0);si.set(.8);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II (fictício):</b> um item de conteúdo somático com DIF uniforme entre dois grupos, mesmo com pouca diferença real no traço. Decida pela significância, pelo ΔR² e pela revisão do conteúdo.',set(){sn.set(1000);sb.set(1);sa.set(0);si.set(.3);}}],()=>update());
  return{update};},
 exp:['Com Δb = 1,0, Δa = 0 e impacto = 0,5 (valores iniciais), apenas o item 5 deve ser sinalizado: o impacto sozinho não gera DIF.','Zere Δb e Δa, mantendo o impacto: nenhum item deve ser sinalizado de forma consistente. Isso separa impacto de DIF.','Aumente n para 2000 e Δb para 0,3: efeitos pequenos passam a ser significativos; confira o ΔR² antes de decidir.','Zere Δb e o impacto, ponha Δa = 0,8 e n = 800: sem a correção de Holm aparecem alguns falsos positivos entre os outros 9 itens; com a correção, eles somem.'],
 defs:`<dl class="defs"><dt>DIF (funcionamento diferencial do item)</dt><dd>Diferença na probabilidade de resposta entre grupos <b>com o mesmo nível do traço</b>. É uma condição necessária, mas não suficiente, para viés do item.</dd>
@@ -963,6 +1040,8 @@ build(ctx){
   ctx.read(`Bruto <b>${x}</b> → z = <b>${fn(z)}</b> · T = <b>${fn(T,0)}</b> · QI/composto = <b>${fn(QI,0)}</b> · ponderado = <b>${fn(pd,0)}</b> · estanino = <b>${es}</b> · percentil ≈ <b>${fn(pc,0)}</b>. Os percentis só valem se a distribuição normativa for aproximadamente normal.`);
   ctx.apa(`O escore bruto de ${x} pontos, comparado à amostra normativa (<i>M</i> = ${M}; <i>DP</i> = ${S}), corresponde a <i>z</i> = ${fn(z)}, escore T = ${fn(T,0)} e percentil ${fn(pc,0)}${es?` (estanino ${es})`:''}.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sm.set(30);ss.set(8);sx.set(38);}},
+ {k:'wais',t:'WAIS-III',fict:1,note:'<b>Subteste Cubos (fictício):</b> o escore bruto vira escore ponderado (média 10, DP 3) e QI-equivalente (média 100, DP 15). Reduza a média da norma para 28 (grupo etário mais velho): o mesmo bruto passa a valer mais.',set(){sm.set(35);ss.set(9);sx.set(47);}}],()=>update());
  return{update};},
 exp:['Mude a média da norma de 30 para 40 mantendo o bruto em 38: o mesmo bruto passa a ser um escore bem abaixo da média.','Coloque o bruto em um desvio-padrão acima da média: z = 1, T = 60, QI = 115 e percentil ≈ 84.','Reduza o DP da norma: o mesmo afastamento do bruto passa a valer mais pontos de z.'],
 defs:`<dl class="defs"><dt>Escore z</dt><dd><span class="fx">z = (X − M) / DP</span>: distância da média em desvios-padrão.</dd>
@@ -1007,6 +1086,8 @@ build(ctx){
   ctx.read(`Sensibilidade = <b>${pct(se)}</b> · especificidade = <b>${pct(spc)}</b> · VPP = <b>${pct(ppv)}</b> · VPN = <b>${pct(npv)}</b> · razão de verossimilhança positiva = <b>${fn(lr,1)}</b> · J de Youden = <b>${fn(J)}</b> · AUC = <b>${fn(auc)}</b>.${pi<.06&&ppv<.5?' <span class="wr">Com prevalência baixa, a maioria dos positivos são falsos positivos (VPP baixo), mesmo com boa sensibilidade e especificidade.</span>':''}`);
   ctx.apa(`A área sob a curva ROC foi AUC = ${ap(auc)}. Com ponto de corte ≥ ${fn(cut,1)}, a sensibilidade foi ${ap(se)} e a especificidade, ${ap(spc)} (J de Youden = ${ap(J)}). Considerando prevalência de ${fn(pi*100,0)}%, o valor preditivo positivo foi ${ap(ppv)} e o negativo, ${ap(npv)}. Recomenda-se informar intervalos de confiança e validar o ponto de corte em amostra independente.`);
  }
+caseBar(ctx,[{k:'g',t:'Genérico',set(){sd_.set(1.5);sp.set(15);sc.set(15);}},
+ {k:'bdi',t:'BDI-II',fict:1,note:'<b>BDI-II como triagem (fictício):</b> escore de 0 a 63 simulado. O corte de 14 (início da faixa leve) é uma referência usual; o ponto ótimo depende da amostra, do critério diagnóstico e da prevalência. Teste cortes de 14 a 20.',set(){sd_.set(2);sp.set(15);sc.set(14);}}],()=>update());
  return{update};},
 exp:['Reduza a prevalência para 2%: a sensibilidade e a especificidade não mudam, mas o VPP despenca.','Compare o corte de Youden com o de sensibilidade ≈ 90%: ganha-se sensibilidade e perde-se especificidade.','Coloque d = 0: a ROC cai sobre a diagonal e AUC = 0,50 (nenhuma discriminação).','Marque “ponderar pela prevalência” para ver quantos casos e não casos existem de fato em cada faixa de escore.'],
 defs:`<dl class="defs"><dt>Sensibilidade e especificidade</dt><dd>Sensibilidade = VP/(VP+FN): proporção de casos detectados. Especificidade = VN/(VN+FP): proporção de não casos identificados. Não dependem da prevalência.</dd>
@@ -1049,6 +1130,41 @@ prac:'Num relatório de validação, organize a seção de resultados por fonte 
 quiz:[
 {q:'Qual afirmação descreve melhor a visão atual de validade?',o:['É uma propriedade fixa do teste','É o grau em que as evidências apoiam a interpretação dos escores para um uso específico','É sinônimo de fidedignidade alta','É estabelecida apenas por análise fatorial'],a:1,why:'Validade se refere às interpretações e aos usos dos escores, apoiada por várias fontes de evidência.'},
 {q:'Uma escala válida na população de adultos universitários pode ser usada, sem nova análise, em idosos?',o:['Sim, validade é do teste','Não: é preciso reunir evidências na nova população','Sim, se o alfa for alto','Sim, se for traduzida'],a:1,why:'As evidências são específicas para a população e o uso; mudanças de grupo exigem nova checagem (por exemplo, invariância, normas).'}]});
+
+/* Trilha do caso: percurso de validação com WAIS-III e BDI-II */
+MODS.push({id:'trilha',u:4,title:'Trilha do caso: WAIS-III e BDI-II',noSim:true,
+lead:'Percorra a validação de um instrumento do início ao fim. Em cada etapa, abra o módulo, selecione o exemplo didático indicado (WAIS-III ou BDI-II), registre os números pedidos e, no fim, escreva o relatório técnico.',
+pre:'Todos os dados são fictícios e simulados a partir da estrutura publicada dos instrumentos. Nenhum item, norma ou resultado do manual é reproduzido.',
+page(art){
+ const T={wais:['WAIS-III: inteligência (variáveis contínuas)',[
+  ['estabilidade','Fidedignidade e mudança','Registre ρ, CCI de acordo absoluto, EPM e MDC95.'],
+  ['normas','Escores e normas','Converta o bruto em ponderado e QI; troque a média da norma.'],
+  ['convergente','Validade convergente e discriminante','Registre o r observado A–B e A–C e o r corrigido.'],
+  ['afc','Estrutura interna (AFC)','Compare 1, 2 e 4 fatores e o modelo de 2ª ordem: CFI, RMSEA, BIC.'],
+  ['bifatorial','Fator geral e índices','Registre ωT, ωH e ECV.'],
+  ['invariancia','Equivalência entre grupos','Ache o último nível de invariância sustentável.'],
+  ['dif','DIF por item','Separe impacto de DIF e registre o item sinalizado.'],
+  ['evidencia','Integração das evidências','Monte o argumento de validade.']]],
+ bdi:['BDI-II: depressão (itens ordinais)',[
+  ['itens','Análise de itens','Registre item-total corrigida e α se excluído.'],
+  ['conteudo','Conteúdo e adaptação','Registre I-CVI e S-CVI/Ave.'],
+  ['consistencia','Consistência interna','Compare α e ω; verifique a dimensionalidade.'],
+  ['policorica','Correlações policóricas','Registre o viés do Pearson nas categorias assimétricas.'],
+  ['afe','Estrutura exploratória','Quantos fatores? Varimax ou Promax?'],
+  ['estimadores','AFC com itens ordinais','Compare ML sobre Pearson e DWLS: cargas e φ.'],
+  ['bifatorial','Fator geral e subescalas','Registre ωH e o aviso de solução no limite.'],
+  ['invariancia','Equivalência entre grupos','Ache o nível de invariância e o item problemático.'],
+  ['dif','DIF por item','Registre p ajustado e ΔR².'],
+  ['convergente','Validade convergente e discriminante','Registre r observado e corrigido.'],
+  ['roc','Ponto de corte','Registre sensibilidade, especificidade, VPP e VPN no corte escolhido.'],
+  ['evidencia','Integração das evidências','Monte o argumento de validade.']]]};
+ Object.keys(T).forEach(k=>{const c=el('section',{class:'card'},art);el('h3',{},c,T[k][0]);const ol=el('ol',{class:'trail'},c);
+  T[k][1].forEach(([id,t,what])=>{const li=el('li',{},ol);const b=el('button',{type:'button',class:'btn'},li,t);b.addEventListener('click',()=>go(id));el('span',{class:'cap'},li,' '+what);});});
+ const r=el('section',{class:'card'},art);el('h3',{},r,'Modelo de relatório técnico');
+ const tx='RELATÓRIO TÉCNICO DE VALIDAÇÃO\nInstrumento: ______  (dados simulados)\n\n1. Objetivo e construto\n2. Amostra e procedimentos\n3. Análise de itens\n4. Fidedignidade (α, ω, CCI, EPM, MDC95)\n5. Evidências de conteúdo\n6. Estrutura interna (modelos comparados, índices de ajuste, estimador usado e justificativa)\n7. Relações com outras variáveis (convergente e discriminante)\n8. Equivalência entre grupos (invariância e DIF)\n9. Normas e pontos de corte\n10. Limitações\n11. Conclusão: o que as evidências sustentam e o que não sustentam';
+ const pre=el('pre',{class:'apa',style:'white-space:pre-wrap'},r);pre.textContent=tx;
+ const bb=el('div',{class:'btns'},r);const cp=btn(bb,'Copiar modelo',()=>{try{navigator.clipboard.writeText(pre.textContent).then(()=>{cp.textContent='Copiado ✓';setTimeout(()=>cp.textContent='Copiar modelo',1800);});}catch(e){cp.textContent='Selecione o texto e copie';}});
+}});
 
 /* 13 — Desafio do psicometrista */
 MODS.push({id:'desafio',u:4,title:'Desafio do psicometrista',noSim:true,quizTitle:'Casos para decidir',
@@ -1101,7 +1217,7 @@ function renderMod(idx){
  const m=MODS[idx];cur={id:m.id,inst:null};P.v[m.id]=1;saveP();main.innerHTML='';
  const art=el('article',{class:'mod'},main);
  el('div',{class:'kicker'},art,`Unidade ${m.u+1} · ${UNITS[m.u]} · Módulo ${idx+1} de ${MODS.length}`);
- el('h2',{},art,m.title);el('p',{class:'lead'},art,m.lead);if(m.pre)el('p',{class:'pre'},art,m.pre);
+ el('h2',{},art,m.title);el('p',{class:'lead'},art,m.lead);if(m.pre)el('p',{class:'pre'},art,m.pre);if(m.page)m.page(art);
  let apaP=null;
  if(!m.noSim){
   const sec=el('section',{class:'card','aria-label':'Simulador'},art);el('h3',{},sec,'Simulador');
