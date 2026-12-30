@@ -26,15 +26,20 @@ Método: avaliação heurística (Nielsen), inspeção visual de capturas em 320
 - Menu móvel fecha ao escolher uma opção, e o foco vai para o conteúdo.
 - Nenhuma requisição externa no AVA e nenhum erro de JavaScript nos fluxos testados.
 
-## 3. Ressalvas e recomendações (não implementadas)
-1. **Navegação dentro da unidade:** a página é longa (cerca de 2.500 px no desktop). Os chips de seção rolam até a seção, mas não acompanham a leitura. Um índice fixo lateral no desktop e o botão "voltar ao topo" ajudariam.
-2. **Botão "Responder" desabilitado** em cinza claro não explica por que está inativo. Trocar por "Escolha uma opção" ou manter ativo com mensagem.
-3. **Cartão das Standards no capítulo 1 ainda é longo no celular** (~480 px), por causa das 9 unidades relacionadas. Um "ver todas" recolhível resolveria.
-4. **Indicador de pergunta e de nível** (chips) é discreto. Uma barra de progresso do quiz daria noção de avanço.
-5. **Confirmação ao apagar o progresso:** existe (diálogo nativo do navegador, com aviso de que é irreversível). Funciona, mas é visualmente destoante e pouco acessível em alguns leitores de tela; um diálogo próprio, com foco gerenciado, seria mais consistente.
-6. **Estados vazios:** a Revisão e Meu progresso sem dados mostram contagens zeradas. Mensagens orientadoras ("Responda uma unidade para começar a revisão") ajudam a primeira visita.
-7. **Menu móvel:** abre como lista vertical no topo. Para quem rola muito, um menu inferior fixo com os 3 destinos principais (Início, Trilhas, Revisão) é mais alcançável com o polegar.
-8. **Feedback ao concluir unidade:** só um bloco textual. Um momento de reconhecimento claro (e o link para a próxima unidade em destaque) reforça a motivação.
-9. **Rótulos em inglês na tabela das Standards** ("Validity" etc.) convivem com o português; considerar identificar o idioma (`lang="en"`).
-10. **Linha do tempo de tempo declarado** ("~20 min") compete com o rótulo "com laboratório". Separar "leitura e quiz" de "laboratório".
-11. **Não testado:** leitor de tela (NVDA, JAWS, VoiceOver, TalkBack), zoom de texto de 200% em dispositivo real, modos de alto contraste do sistema, navegadores além do Chromium, conexões lentas.
+## 3. Implementado na 2ª rodada
+| Recomendação | Resultado |
+|---|---|
+| Índice fixo na unidade | No desktop (≥ 1000 px), coluna lateral fixa com a seção atual destacada durante a rolagem (inclusive "Leituras" no fim da página) e botão "↑ Voltar ao topo". No celular, continua a faixa horizontal de chips. |
+| Barra de progresso no quiz | Barra acessível (`role="progressbar"`) que avança a cada resposta. |
+| Botão "Responder" desabilitado | Passa a dizer "Escolha uma opção" e vira "Responder" ao escolher. |
+| Menu inferior no celular | Barra fixa com Início, Estatística, Psicometria, Revisão (com selo de pendências) e Progresso, 56 px de altura e alvos ≥ 75 px de largura; o item atual fica destacado e o rodapé não fica coberto. O menu "Menu" continua para Glossário, Standards e Sobre. |
+| Confirmação ao apagar | Diálogo próprio (`<dialog>`), com foco no "Cancelar", Esc cancela, devolve o foco ao botão de origem. |
+| Estado vazio da revisão | Orientação em destaque, antes do cartão, com atalho para as trilhas. |
+
+## 4. Ressalvas que permanecem
+1. **Cartão das Standards no capítulo 1 ainda é longo no celular** (~480 px) por causa das 9 unidades. Um "ver todas" recolhível resolveria.
+2. **Feedback ao concluir a unidade** ainda é um bloco de texto; um momento de reconhecimento e a próxima unidade em destaque reforçariam a motivação.
+3. **Rótulos em inglês** na tabela das Standards ("Validity" etc.) convivem com o português; marcar `lang="en"`.
+4. **Tempo declarado** ("~20 min") mistura leitura, quiz e laboratório; separar ajudaria a planejar.
+5. **A barra inferior ocupa 56 px** de uma tela de ~700 px. Em telas muito baixas (paisagem), pode ser melhor escondê-la ao rolar para baixo.
+6. **Não testado:** leitor de tela (NVDA, JAWS, VoiceOver, TalkBack), zoom de texto de 200% em dispositivo real, modos de alto contraste do sistema, navegadores além do Chromium, conexões lentas e a barra inferior em aparelhos com entalhe (a margem de segurança foi prevista, mas não verificada em hardware).

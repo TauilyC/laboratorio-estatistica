@@ -195,3 +195,36 @@ tr:last-child td{border-bottom:0}
   .brand b{font-size:.95rem}
   #menuBtn{flex:none}
 }
+
+/* índice lateral da unidade */
+.unit-grid{display:block}
+.totop{display:none}
+.stepper a[aria-current=true]{background:var(--soft);border-color:var(--ink);font-weight:700}
+@media(min-width:1000px){
+  .unit-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:36px;align-items:start}
+  .unit-grid .stepper{position:sticky;top:96px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;margin:6px 0 0}
+  .unit-grid .stepper a{border:0;border-radius:8px;background:transparent;width:100%;font-weight:500}
+  .unit-grid .stepper a:hover{background:var(--soft)}
+  .unit-grid .stepper a[aria-current=true]{box-shadow:inset 3px 0 0 var(--ink);background:var(--soft);font-weight:700}
+  .totop{display:block;margin-top:8px}
+}
+/* barra de progresso do quiz */
+.qprog{margin:2px 0 14px;height:8px}
+/* barra inferior (celular) */
+.tabbar{display:none}
+@media(max-width:860px){
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:56px;padding:4px 2px;text-decoration:none;color:var(--ink2);font-size:.72rem;font-weight:600;position:relative}
+  .tabbar a span[aria-hidden]{font-size:1.15rem;line-height:1}
+  .tabbar a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink);background:var(--soft)}
+  .tabbar .badge{position:absolute;top:4px;left:calc(50% + 6px)}
+}
+@media print{.tabbar{display:none!important}}
+/* diálogo de confirmação */
+.dlg{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:22px;max-width:min(92vw,440px)}
+.dlg::backdrop{background:rgba(10,15,25,.55)}
+.dlg h2{margin:0 0 8px;font-size:1.2rem}
+.dlg-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+@media (prefers-color-scheme:dark){.btn.danger{color:#2a0a10}}

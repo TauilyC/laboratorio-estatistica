@@ -42,7 +42,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storage
 const U=id=>S.units[id]||(S.units[id]={});
 const isDone=id=>!!(S.units[id]&&S.units[id].done);
 const dueIds=()=>Object.keys(S.rev).filter(id=>qById[id]&&S.rev[id].d<=today());
-function updBadge(){const n=dueIds().length,b=$('#dueBadge');if(b){b.hidden=!n;b.textContent=n}}
+function updBadge(){const n=dueIds().length;$$('.badge[data-due]').forEach(b=>{b.hidden=!n;b.textContent=n})}
 function recordAnswer(q,ok){
   const st=S.qs[q.id]||(S.qs[q.id]={n:0,ok:0});st.n++;if(ok)st.ok++;
   const novo=!S.rev[q.id];
@@ -64,17 +64,19 @@ function runQuiz(items,{onAnswer,onDone,againLabel}){
   function show(){
     const q=items[i];const order=shuffle([0,1,2,3]);
     const name='q'+Math.random().toString(36).slice(2,7);
-    const radios=order.map(k=>{const inp=h('input',{type:'radio',name,value:k,onchange:()=>btn.disabled=false});
+    const radios=order.map(k=>{const inp=h('input',{type:'radio',name,value:k,onchange:()=>{btn.disabled=false;btn.textContent='Responder'}});
       return h('label',{class:'opt'},inp,h('span',{},q.o[k]))});
     const fs=h('fieldset',{class:'opts'},h('legend',{class:'qtext'},q.p),radios);
-    const btn=h('button',{class:'btn',type:'button',disabled:true},'Responder');
+    const btn=h('button',{class:'btn',type:'button',disabled:true},'Escolha uma opção');
+    const fill=h('i',{style:'width:'+Math.round(100*i/items.length)+'%'});
+    const meter=h('div',{class:'bar-track qprog',role:'progressbar','aria-valuemin':0,'aria-valuemax':items.length,'aria-valuenow':i,'aria-label':'Progresso da verificação'},fill);
     live.replaceChildren();
     root.replaceChildren(...clean([
       h('div',{class:'qh'},h('span',{class:'chip'},'Pergunta '+(i+1)+' de '+items.length),h('span',{class:'chip gold'},LEVELS[q.l]||'')),
-      fs,live,btn]));
+      meter,fs,live,btn]));
     btn.onclick=()=>{
       const sel=fs.querySelector('input:checked');if(!sel)return;
-      const ok=+sel.value===0;if(ok)right++;
+      const ok=+sel.value===0;if(ok)right++;fill.style.width=Math.round(100*(i+1)/items.length)+'%';meter.setAttribute('aria-valuenow',i+1);
       results.push({q,ok});onAnswer&&onAnswer(q,ok);
       $$('input',fs).forEach(x=>x.disabled=true);
       $$('label',fs).forEach(l=>{const v=+l.querySelector('input').value;if(v===0)l.classList.add('right');else if(l.querySelector('input').checked)l.classList.add('wrong')});
@@ -101,6 +103,30 @@ function setView(title,...kids){document.title=title+' · AVA Estatística e Psi
   const warn=storageOK?null:h('div',{class:'callout',role:'alert'},h('p',{},h('b',{},'O navegador está bloqueando o armazenamento. '),'Você pode estudar normalmente, mas o progresso e a revisão não serão salvos ao fechar a página. Tente sair da navegação privada ou liberar o armazenamento do site.'));
   view.replaceChildren(...clean([warn,kids]));
   $$('.tw.cards table',view).forEach(t=>{const hs=$$('thead th',t).map(x=>x.textContent);$$('tbody tr',t).forEach(tr=>Array.from(tr.children).forEach((td,i)=>{td.dataset.label=hs[i]||''}))});
+}
+let spy=null,spyScroll=null;
+function watchSections(steps){
+  if(spy){spy.disconnect();spy=null}
+  if(!('IntersectionObserver' in window))return;
+  const links=$$('.stepper a[data-k]',view);
+  spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(x=>x.removeAttribute('aria-current'));const l=links.find(x=>'s-'+x.dataset.k===e.target.id);if(l)l.setAttribute('aria-current','true')}}),{rootMargin:'-100px 0px -65% 0px'});
+  steps.forEach(([k])=>{const s=$('#s-'+k);if(s)spy.observe(s)});
+  const atEnd=()=>{if(innerHeight+scrollY>=document.documentElement.scrollHeight-4&&links.length){links.forEach(x=>x.removeAttribute('aria-current'));links[links.length-1].setAttribute('aria-current','true')}};
+  if(spyScroll)removeEventListener('scroll',spyScroll);spyScroll=atEnd;addEventListener('scroll',spyScroll,{passive:true});
+}
+function askConfirm(titulo,texto,okLabel){
+  return new Promise(res=>{
+    const prev=document.activeElement;
+    const d=h('dialog',{class:'dlg','aria-labelledby':'dlg-t'},
+      h('h2',{id:'dlg-t'},titulo),h('p',{},texto),
+      h('div',{class:'dlg-act'},
+        h('button',{class:'btn ghost',type:'button',onclick:()=>d.close('no')},'Cancelar'),
+        h('button',{class:'btn danger',type:'button',onclick:()=>d.close('ok')},okLabel)));
+    d.addEventListener('close',()=>{const ok=d.returnValue==='ok';d.remove();if(prev&&prev.focus)prev.focus();res(ok)});
+    document.body.append(d);
+    if(d.showModal)d.showModal();else{d.setAttribute('open','');}
+    d.querySelector('button').focus();
+  });
 }
 function vNotFound(){setView('Página não encontrada',h('h1',{},'Página não encontrada'),h('p',{},'O endereço não corresponde a nenhuma unidade ou página deste ambiente.'),h('p',{},h('a',{class:'btn',href:'#/'},'Ir para o início')))}
 const unitLink=(id,txt)=>h('a',{href:'#/u/'+id},txt||byId[id].t);
@@ -185,10 +211,11 @@ function vUnit(id){
     h('p',{},h('b',{},'Explore antes de seguir. '),u.labTxt||'Abra o laboratório e experimente.'),
     h('a',{class:'btn '+t.cls,href:u.lab,target:'_blank',rel:'noopener',onclick:()=>{U(id).lab=true;save()}},'Abrir no laboratório (nova aba)')):null;
   const steps=[['obj','Objetivos'],['gancho','Pergunta'],['aula','Microaula'],u.lab?['lab','Laboratório']:null,['check','Verificação'],['ponte','Na prática'],['erros','Erros comuns'],['std','Standards'],['refs','Leituras']].filter(Boolean);
+  const stepper=h('ul',{class:'stepper','aria-label':'Seções desta unidade'},steps.map(([k,l])=>h('li',{},h('a',{href:'#/u/'+id,'data-k':k,onclick:e=>{e.preventDefault();const s=$('#sh-'+k);if(s){s.scrollIntoView({behavior:'smooth',block:'start'});s.focus({preventScroll:true})}}},l))),h('li',{class:'totop'},h('a',{href:'#/u/'+id,onclick:e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'});$('#conteudo').focus({preventScroll:true})}},'↑ Voltar ao topo')));
   setView(u.t,
     h('p',{class:'crumb'},h('a',{href:'#/'},'Início'),' › ',h('a',{href:'#/trilha/'+u.tr},t.curto),' › ',u.b),
     h('div',{class:'unit-head'},h('p',{},chipTrail(t),' ',h('span',{class:'chip'},'~'+u.min+' min'),' ',isDone(id)?h('span',{class:'chip ok'},'✓ concluída'):null),h('h1',{},u.t)),
-    h('ul',{class:'stepper','aria-label':'Seções desta unidade'},steps.map(([k,l])=>h('li',{},h('a',{href:'#/u/'+id,onclick:e=>{e.preventDefault();const s=$('#sh-'+k);if(s){s.scrollIntoView({behavior:'smooth',block:'start'});s.focus({preventScroll:true})}}},l)))),
+    h('div',{class:'unit-grid'},stepper,h('div',{class:'unit-body'},
     pre.length?h('p',{class:'small muted'},'Antes de começar, vale rever: ',pre.map((p,i)=>[i?', ':'',unitLink(p)]),'.'):null,
     section('obj','Ao final, você consegue…',h('ul',{},u.obj.map(o=>h('li',{},o)))),
     section('gancho','Antes de ler: pense nisto',h('p',{class:'hook'},u.gancho[0]),
@@ -205,7 +232,8 @@ function vUnit(id){
     section('refs','Para aprofundar',h('ul',{class:'refs'},u.refs.map(r=>h('li',{},r)))),
     h('nav',{class:'pager','aria-label':'Navegar entre unidades'},
       idx>0?h('a',{class:'btn ghost',href:'#/u/'+order[idx-1].id},'← '+order[idx-1].t):h('span'),
-      idx<order.length-1?h('a',{class:'btn ghost',href:'#/u/'+order[idx+1].id},order[idx+1].t+' →'):h('a',{class:'btn ghost',href:'#/trilha/'+u.tr},'Voltar à trilha')));
+      idx<order.length-1?h('a',{class:'btn ghost',href:'#/u/'+order[idx+1].id},order[idx+1].t+' →'):h('a',{class:'btn ghost',href:'#/trilha/'+u.tr},'Voltar à trilha')))));
+  watchSections(steps);
 }
 
 function vReview(){
@@ -220,13 +248,14 @@ function vReview(){
   setView('Revisão',
     h('h1',{},'Revisão espaçada'),
     h('p',{class:'lead muted'},'Rever depois de um tempo, e não tudo de uma vez, é uma das estratégias de estudo com melhor evidência. Aqui voltam as perguntas das verificações, no intervalo certo para cada uma.'),
+    !total?h('div',{class:'callout'},h('p',{},h('b',{},'Sua revisão começa depois da primeira verificação. '),'Abra uma unidade, responda às perguntas, e as que merecem ser revistas passam a aparecer aqui. Enquanto isso, o simulado aleatório permite praticar com todas as perguntas. ',h('a',{href:'#/trilha/estatistica'},'Ir para as trilhas'),'.')):null,
     h('div',{class:'card'},
       h('p',{},h('b',{},ids.length+(ids.length===1?' pergunta':' perguntas')+' para revisar hoje'),' · '+total+' no seu histórico'),
       h('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},
         h('button',{class:'btn',type:'button',disabled:!ids.length,onclick:()=>start(shuffle(ids).slice(0,10).map(i=>qById[i]),'Revisão de hoje')},ids.length?'Começar a revisão (até 10)':'Nada vencido hoje'),
         h('button',{class:'btn ghost',type:'button',onclick:()=>start(shuffle(ALLQ).slice(0,10),'Simulado aleatório')},'Simulado aleatório de 10'))),
     h('div',{style:'margin-top:18px'},host),
-    !total?h('p',{class:'muted',style:'margin-top:18px'},'Ainda não há histórico. Faça a verificação de qualquer unidade e as perguntas passam a aparecer aqui.'):null);
+    null);
 }
 
 function vGloss(){
@@ -288,7 +317,7 @@ function vProgress(){
       h('button',{class:'btn',type:'button',onclick:()=>window.print()},'Imprimir ou salvar em PDF'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=h('a',{href:URL.createObjectURL(b),download:'ava-progresso.json'});document.body.append(a);a.click();a.remove()}},'Exportar progresso'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>file.click()},'Importar progresso'),file,
-      h('button',{class:'btn ghost',type:'button',onclick:()=>{if(confirm('Apagar todo o progresso deste navegador? Isso não pode ser desfeito.')){S={v:1,units:{},rev:{},qs:{},last:null};save();vProgress()}}},'Apagar meu progresso')));
+      h('button',{class:'btn ghost',type:'button',onclick:()=>askConfirm('Apagar todo o progresso?','Isso remove as unidades concluídas, as respostas e o histórico de revisão deste navegador. Não pode ser desfeito. Se quiser guardar uma cópia, exporte antes.','Apagar tudo').then(ok=>{if(ok){S={v:1,units:{},rev:{},qs:{},last:null};save();vProgress()}})},'Apagar meu progresso')));
 }
 
 function vAbout(){
@@ -302,7 +331,7 @@ function route(first){
   const p=(location.hash||'#/').replace(/^#\/?/,'').split('/');
   const r=p[0]||'home';let nav=r;
   if(r==='trilha')nav='trilha-'+p[1];if(r==='u'&&byId[p[1]])nav='trilha-'+byId[p[1]].tr;
-  $$('#nav a').forEach(a=>a.dataset.r===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $$('#nav a,.tabbar a').forEach(a=>a.dataset.r===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#nav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
   ({home:vHome,trilha:()=>vTrail(p[1]),u:()=>vUnit(p[1]),revisao:vReview,glossario:vGloss,standards:vStandards,progresso:vProgress,sobre:vAbout}[r]||vNotFound)();
   window.scrollTo(0,0);if(!first)$('#conteudo').focus({preventScroll:true});
