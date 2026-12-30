@@ -9,7 +9,7 @@ const TRAILS=[
   desc:'Como saber se um teste ou escala mede bem o que promete: itens, fidedignidade, validade, estrutura fatorial, invariância, normas e pontos de corte.'}
 ];
 const LEVELS={L:'Lembrar',C:'Compreender',A:'Aplicar',N:'Analisar'};
-const NEED=3; // acertos mínimos (de 4) para concluir a unidade
+const need=n=>Math.ceil(.75*n); // acertos mínimos (75%): 3 de 4, 4 de 5
 const INTERVALS=[1,3,7,16,35,70]; // dias
 const UNITS=A.units; const byId={}; UNITS.forEach(u=>byId[u.id]=u);
 const trailOf=id=>TRAILS.find(t=>t.id===id);
@@ -44,9 +44,12 @@ const dueIds=()=>Object.keys(S.rev).filter(id=>qById[id]&&S.rev[id].d<=today());
 function updBadge(){const n=dueIds().length,b=$('#dueBadge');if(b){b.hidden=!n;b.textContent=n}}
 function recordAnswer(q,ok){
   const st=S.qs[q.id]||(S.qs[q.id]={n:0,ok:0});st.n++;if(ok)st.ok++;
+  const novo=!S.rev[q.id];
   const r=S.rev[q.id]||(S.rev[q.id]={b:0,d:today()});
-  r.b=ok?Math.min(r.b+1,INTERVALS.length-1):0;
-  r.d=today()+INTERVALS[ok?r.b:0];
+  const vencida=novo||r.d<=today();
+  if(!ok){r.b=0;r.d=today()+INTERVALS[0]}
+  else if(vencida){r.b=Math.min(r.b+1,INTERVALS.length-1);r.d=today()+INTERVALS[r.b]}
+  /* acerto antes do prazo (repetição no mesmo dia): não altera o agendamento */
 }
 function trailStats(tid){
   const us=UNITS.filter(u=>u.tr===tid);const d=us.filter(u=>isDone(u.id)).length;
@@ -111,7 +114,7 @@ function vHome(){
     h('ol',{class:'cycle'},
       h('li',{},h('b',{},'Prever'),'Cada unidade começa com uma pergunta para você pensar antes de ver a resposta.'),
       h('li',{},h('b',{},'Explorar'),'Mexa nos dados no laboratório e veja o conceito acontecer.'),
-      h('li',{},h('b',{},'Verificar'),'Quatro perguntas com explicação imediata. Acertando 3, a unidade conta como concluída.'),
+      h('li',{},h('b',{},'Verificar'),'Quatro ou cinco perguntas com explicação imediata. Acertando 75% ou mais, a unidade conta como concluída.'),
       h('li',{},h('b',{},'Revisar'),'As perguntas que você errou voltam depois de 1, 3, 7 dias ou mais.')),
     cont?h('section',{class:'card',style:'margin-bottom:18px','aria-labelledby':'hc'},
       h('p',{class:'kicker',id:'hc'},started?'Continue de onde parou':'Comece por aqui'),
@@ -158,16 +161,17 @@ function vUnit(id){
   const mkCheck=()=>{
     const best=S.units[id].best;
     checkHost.replaceChildren(...clean([
-      h('p',{},'São '+u.q.length+' perguntas com explicação logo após cada resposta. Para concluir a unidade, acerte pelo menos '+NEED+'. Você pode refazer quantas vezes quiser, e o que você errar volta na revisão espaçada.'),
+      h('p',{},'São '+u.q.length+' perguntas com explicação logo após cada resposta. Para concluir a unidade, acerte pelo menos '+need(u.q.length)+'. Você pode refazer quantas vezes quiser, e o que você errar volta na revisão espaçada.'),
       best!=null?h('p',{class:'small muted'},'Seu melhor resultado: '+best+' de '+u.q.length+(isDone(id)?' (unidade concluída)':'')+'.'):null,
       runQuiz(shuffle(u.q),{
         onAnswer:(q,ok)=>recordAnswer(q,ok),
-        onDone:(right,tot)=>{const b=S.units[id];b.best=Math.max(b.best||0,right);if(right>=NEED)b.done=true;save();
+        onDone:(right,tot,results)=>{const b=S.units[id];b.best=Math.max(b.best||0,right);if(right>=need(tot))b.done=true;save();
           const nx=order[idx+1];
           return h('div',{},
-            right>=NEED?h('div',{class:'fb ok'},h('p',{},h('b',{},'Unidade concluída. '),'Você acertou o suficiente para seguir.')):
-              h('div',{class:'fb no'},h('p',{},h('b',{},'Quase. '),'São necessários '+NEED+' acertos. Releia a microaula, explore o laboratório e tente de novo.')),
-            right>=NEED&&nx?h('p',{},h('a',{class:'btn '+t.cls,href:'#/u/'+nx.id},'Próxima unidade: '+nx.t)):null);},
+            right>=need(tot)?h('div',{class:'fb ok'},h('p',{},h('b',{},'Unidade concluída. '),'Você acertou o suficiente para seguir.')):
+              h('div',{class:'fb no'},h('p',{},h('b',{},'Quase. '),'São necessários '+need(tot)+' acertos. Reveja abaixo o que errou, volte à microaula e ao laboratório, e tente de novo. As perguntas serão sorteadas em outra ordem.'),
+              h('ul',{class:'missed'},results.filter(r=>!r.ok).map(r=>h('li',{},h('b',{},r.q.p),h('br'),h('span',{class:'small'},'Resposta: '+r.q.o[0]+'. '+r.q.e))))),
+            right>=need(tot)&&nx?h('p',{},h('a',{class:'btn '+t.cls,href:'#/u/'+nx.id},'Próxima unidade: '+nx.t)):null);},
         againLabel:'Refazer a verificação'})]));
   };
   mkCheck();
@@ -204,7 +208,7 @@ function vReview(){
   const start=(items,titulo)=>{
     host.replaceChildren(...clean([h('h2',{},titulo),runQuiz(items,{
       onAnswer:(q,ok)=>{recordAnswer(q,ok);save()},
-      onDone:(right,tot)=>h('p',{},right===tot?'Tudo certo. Essas perguntas voltam mais adiante.':'As que você errou voltam amanhã. Repetir é o que fixa.'),
+      onDone:(right,tot,results)=>h('p',{},right===tot?'Tudo certo. Essas perguntas voltam mais adiante.':'As que você errou voltam amanhã. Repetir é o que fixa.'),
       againLabel:'Praticar de novo'})]));
   };
   setView('Revisão',

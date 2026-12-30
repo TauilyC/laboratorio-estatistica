@@ -3,7 +3,7 @@
 Este conteúdo foi redigido com apoio de IA e **precisa de revisão por especialista** antes de uso em sala ou divulgação ampla.
 
 ## Conteúdo
-- [ ] Revisar tecnicamente as 29 unidades (aula, erros comuns, ponte com a prática) e as 116 perguntas, com seus gabaritos e explicações.
+- [ ] Revisar tecnicamente as 29 unidades (aula, erros comuns, ponte com a prática) e as 126 perguntas, com seus gabaritos e explicações.
 - [ ] Conferir cada referência bibliográfica (autor, ano, edição, título).
 - [ ] Conferir as citações às *Standards* (2014): capítulo e número do padrão estão em paráfrase; verificar contra o texto oficial.
 - [ ] Conferir os critérios numéricos usados em exemplos (pontos de corte de índices de ajuste, 1,96 para o RCI, etc.) e declarar a fonte quando for o caso.
