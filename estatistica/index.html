@@ -118,7 +118,7 @@ footer{margin-top:24px;color:var(--muted);font-size:13.5px}
 <body>
 <div class="wrap">
 <header>
-  <p style="margin:0 0 6px;font-size:.9rem"><a href="/">← Início</a> · <a href="/psicometria/">Laboratório de Psicometria →</a></p>
+  <p style="margin:0 0 6px;font-size:.9rem"><a href="/">← Início</a> · <a href="/psicometria/">Laboratório de Psicometria →</a> · <a href="/ava/">Trilha guiada (AVA) →</a></p>
   <h1>Laboratório Interativo de Estatística</h1>
   <p>Mexa nos dados e veja as medidas mudarem. Cada módulo traz as definições, as fórmulas e exemplos da prática psicológica: avaliação, psicometria e pesquisa.</p>
 </header>
@@ -1536,6 +1536,8 @@ function renderAll(){chRender();ctRender();dsRender();fmRender();ncRender();coRe
 ncSetup();rgLoad();renderAll();markVisited('ch');setBN('ch');
 new MutationObserver(renderAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
+/* Link direto para um módulo: /estatistica/#nc */
+(function(){const k=location.hash.slice(1),t=k&&document.getElementById('t-'+k);if(t&&t.dataset.p)t.click();})();
 </script>
 </body>
 </html>

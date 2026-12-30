@@ -34,6 +34,12 @@ h1{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-size:clamp
 .steps li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:.95rem;color:var(--muted)}
 .steps li::before{content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--a-soft);color:var(--a);font-weight:700;font-size:.85rem;margin-bottom:6px}
 .steps b{display:block;color:var(--ink)}
+.ava{--c:var(--a);--soft:var(--a-soft);display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;margin:0 0 26px;padding:22px 26px;border-radius:18px;background:var(--card);border:2px solid var(--a);box-shadow:var(--shadow)}
+.ava h2{font-family:Georgia,serif;font-size:1.3rem;margin:4px 0 6px}
+.ava p{margin:0;color:var(--muted);max-width:60ch}
+.ava .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:12px;background:var(--a);color:#fff;font-weight:700;text-decoration:none}
+@media (prefers-color-scheme:dark){.ava .btn{color:#06201e}}
+.ava .btn:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 footer{margin:56px 0 40px;padding-top:20px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}
 </style>
 </head>
@@ -46,6 +52,15 @@ footer{margin:56px 0 40px;padding-top:20px;border-top:1px solid var(--line);font
 </header>
 
 <main>
+<section class="ava" aria-labelledby="ava-t">
+  <div>
+    <span class="tag">Novo · Ambiente de aprendizagem</span>
+    <h2 id="ava-t">AVA: trilhas de estudo com os laboratórios</h2>
+    <p>29 unidades guiadas (12 de Estatística e 17 de Psicometria, organizadas a partir das <i>Standards</i> de 2014), com perguntas de verificação, revisão espaçada, glossário e progresso salvo só no seu navegador. Sem cadastro.</p>
+  </div>
+  <a class="btn" href="/ava/">Começar a estudar →</a>
+</section>
+
 <div class="grid">
   <a class="card est" href="/estatistica/">
     <span class="tag">12 módulos</span>
@@ -78,7 +93,7 @@ footer{margin:56px 0 40px;padding-top:20px;border-top:1px solid var(--line);font
   <ol class="steps">
     <li><b>Comece pela Estatística</b>Domine descrição de dados, curva normal, correlação e regressão.</li>
     <li><b>Siga para a Psicometria</b>Aplique esses conceitos para avaliar a qualidade de testes e escalas.</li>
-    <li><b>Volte quando precisar</b>Os dois laboratórios se complementam e o progresso fica salvo no seu navegador.</li>
+    <li><b>Volte quando precisar</b>Os dois laboratórios se complementam. No <a href="/ava/">AVA</a>, o progresso fica salvo no seu navegador.</li>
   </ol>
 </section>
 </main>
