@@ -1242,6 +1242,27 @@ let _rt;window.addEventListener('resize',()=>{clearTimeout(_rt);_rt=setTimeout((
 document.addEventListener('keydown',e=>{if(e.target!==document.body&&e.target!==main)return;if(e.altKey||e.ctrlKey||e.metaKey)return;const ids=['inicio'].concat(MODS.map(m=>m.id));const i=ids.indexOf(cur?cur.id:'inicio');if(e.key==='ArrowRight'&&i<ids.length-1)go(ids[i+1]);if(e.key==='ArrowLeft'&&i>0)go(ids[i-1]);});
 route();
 
+
+/* Integração com o AVA: registra, só neste navegador (chave lab-ava:v1), que o módulo foi explorado
+   (3 interações distintas no simulador). Nenhum dado é enviado; o AVA lê o mesmo armazenamento local. */
+(function(){
+  var K='lab-ava:v1',LAB='psi',last=0;
+  function rd(){try{var v=JSON.parse(localStorage.getItem(K));if(v&&v.v===1&&v.t&&typeof v.t==='object')return v}catch(e){}return{v:1,t:{}}}
+  function note(){var d=document.createElement('div');d.setAttribute('role','status');
+    d.textContent='✓ Atividade registrada no AVA (somente neste navegador).';
+    d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99;background:#16202e;color:#fff;padding:10px 14px;border-radius:10px;font:600 .9rem system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:90vw';
+    document.body.appendChild(d);setTimeout(function(){d.remove()},5000)}
+  function hit(mod){
+    if(!mod)return;var now=Date.now();if(now-last<700)return;last=now;
+    var v=rd(),k=LAB+':'+mod,x=v.t[k]||{n:0};if(x.n>=3)return;
+    x.n++;x.d=Math.floor(now/864e5);v.t[k]=x;
+    try{localStorage.setItem(K,JSON.stringify(v))}catch(e){return}
+    if(x.n===3)note()}
+  ['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(e){
+    var t=e.target;if(!t||!t.closest||!t.closest('section[aria-label="Simulador"]'))return;
+    if(ev==='click'&&!t.closest('button,select,summary,[role=radio],label'))return;
+    hit(typeof cur!=='undefined'&&cur?cur.id:null)},true)});
+})();
 </script>
 </body>
 </html>

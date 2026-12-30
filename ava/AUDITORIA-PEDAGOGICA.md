@@ -36,3 +36,8 @@ Referenciais: alinhamento construtivo (objetivo, atividade e avaliação), ciclo
 12. **Formato único (texto).** Não há alternativa em áudio, vídeo ou resumo visual. Um mapa de conceitos por unidade e um resumo de 3 linhas ao final reduziriam a carga e ajudariam quem estuda em tela pequena.
 13. **Linguagem.** Termos técnicos aparecem sem ligação automática ao glossário. Marcar a primeira ocorrência de cada termo na unidade com o link do glossário reduziria a carga de busca.
 14. **Pilotar antes de usar com turmas.** Um piloto com 10 a 20 estudantes (tempo, dificuldade e discriminação das perguntas, compreensão do vocabulário, uso do laboratório) é a próxima evidência necessária.
+
+
+## Atualização: integração AVA e laboratórios
+Os dois simuladores agora gravam, no próprio navegador (chave `lab-ava:v1`), um contador de interações por módulo (3 gestos distintos = "explorado"; abas e quiz não contam). O AVA mostra o estado na unidade ("Ainda não aberto", "Em andamento: n de 3", "✓ explorado"), atualiza ao voltar para a aba e lista "Explorado/Aberto" em Meu progresso. Nada é enviado a servidor.
+**Ainda não feito:** previsão registrada antes de mexer, tarefas específicas por módulo (hoje o critério é só a quantidade de interações, não o que foi feito) e perguntas do quiz ligadas a valores do simulador.

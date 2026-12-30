@@ -228,3 +228,6 @@ tr:last-child td{border-bottom:0}
 .dlg-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 @media (prefers-color-scheme:dark){.btn.danger{color:#2a0a10}}
+
+.lab-stat{flex:1 1 100%;margin:0;font-size:.92rem;color:var(--ink2)}
+.lab-stat.ok{color:var(--ok);font-weight:600}
