@@ -38,6 +38,6 @@ Referenciais: alinhamento construtivo (objetivo, atividade e avaliação), ciclo
 14. **Pilotar antes de usar com turmas.** Um piloto com 10 a 20 estudantes (tempo, dificuldade e discriminação das perguntas, compreensão do vocabulário, uso do laboratório) é a próxima evidência necessária.
 
 
-## Atualização: integração AVA e laboratórios
-Os dois simuladores agora gravam, no próprio navegador (chave `lab-ava:v1`), um contador de interações por módulo (3 gestos distintos = "explorado"; abas e quiz não contam). O AVA mostra o estado na unidade ("Ainda não aberto", "Em andamento: n de 3", "✓ explorado"), atualiza ao voltar para a aba e lista "Explorado/Aberto" em Meu progresso. Nada é enviado a servidor.
-**Ainda não feito:** previsão registrada antes de mexer, tarefas específicas por módulo (hoje o critério é só a quantidade de interações, não o que foi feito) e perguntas do quiz ligadas a valores do simulador.
+## Atualização: integração AVA e laboratórios (tarefas por módulo)
+Cada um dos 29 módulos tem 2 ou 3 tarefas observáveis (por exemplo, "ligue a regra 68–95–99,7", "iguale as médias e sorteie 10 amostras", "leve a fidedignidade a 0,97 ou mais"). O simulador verifica os controles e grava os marcadores no próprio navegador (chave `lab-ava:v1`); o AVA lista as tarefas em cada unidade com ✓/○, mostra "Concluído (2/2)" ou "Parcial" em Meu progresso e atualiza ao voltar para a aba. Abas e quiz não contam; só navegar não registra nada (testado nos 29 módulos). Nada é enviado a servidor.
+**Limites:** a tarefa mede o *estado* dos controles, não a compreensão (quem ajusta os valores sem ler os resultados também a cumpre; os valores de predefinições também contam). Não há ainda previsão registrada antes de mexer, nem perguntas do quiz ligadas aos valores do simulador. O laboratório não é exigido para concluir a unidade.

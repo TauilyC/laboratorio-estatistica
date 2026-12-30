@@ -1539,25 +1539,51 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rend
 /* Link direto para um módulo: /estatistica/#nc */
 (function(){const k=location.hash.slice(1),t=k&&document.getElementById('t-'+k);if(t&&t.dataset.p)t.click();})();
 
-/* Integração com o AVA: registra, só neste navegador (chave lab-ava:v1), que o módulo foi explorado
-   (3 interações distintas no simulador). Nenhum dado é enviado; o AVA lê o mesmo armazenamento local. */
+/* Integração com o AVA: registra, só neste navegador (chave lab-ava:v1), quais tarefas de cada módulo foram feitas.
+   Cada tarefa é uma condição sobre os controles do simulador (valores e cliques). Nada é enviado; o AVA lê o mesmo armazenamento local. */
 (function(){
-  var K='lab-ava:v1',LAB='est',last=0;
+  var K='lab-ava:v1',LAB='est';
   function rd(){try{var v=JSON.parse(localStorage.getItem(K));if(v&&v.v===1&&v.t&&typeof v.t==='object')return v}catch(e){}return{v:1,t:{}}}
-  function note(){var d=document.createElement('div');d.setAttribute('role','status');
-    d.textContent='✓ Atividade registrada no AVA (somente neste navegador).';
+  function note(m){var d=document.createElement('div');d.setAttribute('role','status');d.textContent=m;
     d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99;background:#16202e;color:#fff;padding:10px 14px;border-radius:10px;font:600 .9rem system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:90vw';
     document.body.appendChild(d);setTimeout(function(){d.remove()},5000)}
-  function hit(mod){
-    if(!mod)return;var now=Date.now();if(now-last<700)return;last=now;
-    var v=rd(),k=LAB+':'+mod,x=v.t[k]||{n:0};if(x.n>=3)return;
-    x.n++;x.d=Math.floor(now/864e5);v.t[k]=x;
+  var abs=Math.abs;
+  function $(i){return document.getElementById(i)}
+  var TK={
+    ch:{a:function(c){return c.chg('ch-q')},b:function(c){return c.c('ch-bad')}},
+    ct:{a:function(c){return c.clk('ct-out')},b:function(c){return c.clk('ct-undo')||c.clk('ct-reset')}},
+    ds:{a:function(c){return abs(c.v('ds-ma')-c.v('ds-mb'))<=2&&abs(c.v('ds-sa')-c.v('ds-sb'))>=14},b:function(c){return abs(c.v('ds-ma')-c.v('ds-mb'))>=15&&abs(c.v('ds-sa')-c.v('ds-sb'))<=2}},
+    fm:{a:function(c){return abs(c.v('fm-sk'))>=1.1},b:function(c){return abs(c.v('fm-ku')-1)>=0.3}},
+    nc:{a:function(c){return c.c('nc-rule')},b:function(c){return c.s('nc-mode')==='between'&&c.v('nc-a')<=90&&c.v('nc-b')>=110}},
+    co:{a:function(c){return c.clk('co-out')&&abs(c.v('co-r'))<=0.1},b:function(c){return c.c('co-line')&&abs(c.v('co-r'))>=0.8}},
+    rg:{a:function(c){return c.chg('rg-sl','input')||c.chg('rg-lv','input')},b:function(c){return c.clk('rg-fit')}},
+    cm:{a:function(c){if(c.clk('cm-new')&&abs(c.v('cm-mb')-c.v('cm-ma'))<=1)c.inc('s');return c.get('s')>=10},b:function(c){var d=c.v('cm-mb')-c.v('cm-ma');return c.v('cm-n')>=150&&d>=1&&d<=4}},
+    an:{a:function(c){var s=[c.v('an-m0'),c.v('an-m1'),c.v('an-m2')].sort(function(x,y){return x-y});return (s[1]-s[0]<=1.5&&s[2]-s[1]>=8)||(s[1]-s[0]>=8&&s[2]-s[1]<=1.5)},b:function(c){if(c.clk('an-new'))c.inc('s');return c.get('s')>=3}},
+    x2:{a:function(c){return c.s('x2-g')==='3'},b:function(c){return abs(c.v('x2-r0')-c.v('x2-r1'))<=3}},
+    dm:{a:function(c){if(c.ev.ty==='change'&&/^dm-(goal|out|rel|grp|dsg|norm)$/.test(c.ev.id))c.add('s',c.ev.id);return Object.keys(c.m.s||{}).length>=3},b:function(c){return c.clk('dm-go')}},
+    dc:{a:function(c){if(c.ev.ty==='click'&&/^\d\. /.test(c.ev.tx))c.add('cs',c.ev.tx.slice(0,2));return Object.keys(c.m.cs||{}).length>=3},b:function(c){return c.clk('dc-check')&&c.s('dc-out')!==''&&c.s('dc-dl')!==''&&c.s('dc-t')!==''}}
+  };
+  function run(mod,info){
+    var T=TK[mod];if(!T||!mod)return;
+    var v=rd(),key=LAB+':'+mod,x=v.t[key]||{};
+    if(typeof x!=='object'||!x)x={};
+    x.k=x.k&&typeof x.k==='object'?x.k:{};x.m=x.m&&typeof x.m==='object'?x.m:{};
+    var ids=Object.keys(T),before=ids.filter(function(i){return x.k[i]}).length,m=x.m;
+    var c={m:m,ev:info,v:function(i){return parseFloat($(i).value)},s:function(i){return $(i).value},c:function(i){return $(i).checked},
+      clk:function(i){return info.ty==='click'&&info.id===i},chg:function(i,t){return info.id===i&&info.ty===(t||'change')},
+      inc:function(n){m[n]=Math.min(999,(m[n]||0)+1);return m[n]},get:function(n){return m[n]||0},
+      add:function(n,val){m[n]=m[n]&&typeof m[n]==='object'?m[n]:{};m[n][String(val).slice(0,40)]=1;return Object.keys(m[n]).length}};
+    ids.forEach(function(i){if(!x.k[i]){try{if(T[i](c))x.k[i]=1}catch(e){}}});
+    var after=ids.filter(function(i){return x.k[i]}).length;
+    x.d=Math.floor(Date.now()/864e5);v.t[key]=x;
     try{localStorage.setItem(K,JSON.stringify(v))}catch(e){return}
-    if(x.n===3)note()}
+    if(after>before)note(after===ids.length?'✓ Módulo concluído no AVA (somente neste navegador).':'✓ Tarefa registrada no AVA: '+after+' de '+ids.length+'.')}
   ['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(e){
     var t=e.target;if(!t||!t.closest)return;var p=t.closest('.panel');if(!p||t.closest('.quiz'))return;
-    if(ev==='click'&&!t.closest('button,select,summary,[role=radio],label'))return;
-    hit(p.id.slice(2))},true)});
+    var b=t.closest('button,select,input,summary,label');if(!b)return;
+    if(ev==='click'&&b.tagName==='INPUT'&&b.type!=='checkbox'&&b.type!=='radio')return;
+    var info={id:b.id||'',ty:ev,tx:(b.textContent||'').trim()};var mod=p.id.slice(2);
+    setTimeout(function(){run(mod,info)},40)},true)});
 })();
 </script>
 </body>

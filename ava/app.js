@@ -60,8 +60,13 @@ let S=sane(load());
 /* Registro dos laboratórios (chave lab-ava:v1, escrita pelos próprios simuladores neste navegador). */
 const LABK='lab-ava:v1';
 function labTask(u){const m=u&&u.lab&&/^\/(estatistica|psicometria)\/#([a-z0-9]+)$/.exec(u.lab);return m?(m[1]==='estatistica'?'est':'psi')+':'+m[2]:null}
-function labCount(u){const k=labTask(u);if(!k)return 0;try{const v=JSON.parse(localStorage.getItem(LABK));const x=v&&v.v===1&&v.t&&Object.prototype.hasOwnProperty.call(v.t,k)?v.t[k]:null;return x?int(x.n,0,3,0):0}catch(e){return 0}}
-const labState=u=>{const n=labCount(u);return n>=3?'explorado':(n>0||(S.units[u.id]||{}).lab)?'aberto':'novo'};
+function labProg(u){
+  const k=labTask(u),T=(typeof LABTASKS!=='undefined'&&k&&LABTASKS[k])||[],r={total:T.length,done:0,items:T.map(t=>({id:t[0],t:t[1],ok:false}))};
+  if(!k)return r;
+  try{const v=JSON.parse(localStorage.getItem(LABK));const x=v&&v.v===1&&v.t&&Object.prototype.hasOwnProperty.call(v.t,k)?v.t[k]:null;
+    if(x&&x.k&&typeof x.k==='object')r.items.forEach(it=>{if(Object.prototype.hasOwnProperty.call(x.k,it.id)&&x.k[it.id]===1){it.ok=true;r.done++}})}catch(e){}
+  return r}
+const labState=u=>{const p=labProg(u);return p.total&&p.done>=p.total?'explorado':p.done>0?'parcial':(S.units[u.id]||{}).lab?'aberto':'novo'};
 let labRefresh=null;
 ['focus','visibilitychange','storage'].forEach(ev=>addEventListener(ev,()=>{if(labRefresh)labRefresh()}));
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===1)return v}catch(e){storageOK=false}return{v:1,units:{},rev:{},qs:{},last:null}}
@@ -234,10 +239,11 @@ function vUnit(id){
         againLabel:'Refazer a verificação'})]));
   };
   mkCheck();
-  const labStat=u.lab?h('p',{class:'lab-stat',role:'status'}):null;
-  if(u.lab){labRefresh=()=>{const n=labCount(u),ab=(S.units[id]||{}).lab;
-    labStat.className='lab-stat '+(n>=3?'ok':'');
-    labStat.textContent=n>=3?'✓ Laboratório explorado: o simulador registrou suas interações.':n>0?'Em andamento: '+n+' de 3 interações registradas. Volte ao laboratório e mexa nos controles.':ab?'Laboratório aberto. Mexa nos controles do simulador: o AVA registra 3 interações.':'Ainda não aberto. Ao mexer nos controles, o AVA registra a sua exploração (só neste navegador).'};labRefresh()}
+  const labStat=u.lab?h('div',{class:'lab-stat'}):null;
+  if(u.lab){labRefresh=()=>{const p=labProg(u),ab=(S.units[id]||{}).lab;
+    labStat.replaceChildren(...clean([
+      h('p',{class:'lab-sum'+(p.total&&p.done>=p.total?' ok':''),role:'status'},p.total&&p.done>=p.total?'✓ Laboratório concluído: '+p.done+' de '+p.total+' tarefas registradas.':p.done?p.done+' de '+p.total+' tarefas feitas. Volte ao laboratório para as demais.':ab?'Laboratório aberto. Faça as tarefas abaixo; o simulador as registra sozinho.':'Faça as tarefas abaixo no simulador; ele as registra sozinho, só neste navegador.'),
+      h('ul',{class:'lab-tasks','aria-label':'Tarefas do laboratório'},p.items.map(it=>h('li',{class:it.ok?'ok':''},h('span',{'aria-hidden':'true'},it.ok?'✓':'○'),h('span',{class:'sr'},it.ok?'Feita: ':'Pendente: '),it.t)))]))};labRefresh()}
   const labLink=u.lab?h('div',{class:'lab-box'},
     h('p',{},h('b',{},'Explore antes de seguir. '),u.labTxt||'Abra o laboratório e experimente.'),
     h('a',{class:'btn '+t.cls,href:u.lab,target:'_blank',rel:'noopener',onclick:()=>{U(id).lab=true;save();setTimeout(()=>labRefresh&&labRefresh(),0)}},'Abrir no laboratório (nova aba)'),
@@ -336,7 +342,7 @@ function vProgress(){
   const rows=UNITS.map(u=>{const t=trailOf(u.tr),s=S.units[u.id]||{};
     const qn=u.q.reduce((a,q)=>a+((S.qs[q.id]||{}).n||0),0),qo=u.q.reduce((a,q)=>a+((S.qs[q.id]||{}).ok||0),0);
     return h('tr',{},h('td',{},t.curto),h('td',{},unitLink(u.id)),h('td',{},s.done?'Concluída':s.seen?'Em andamento':'Não iniciada'),
-      h('td',{class:'num'},s.best!=null?s.best+' de '+u.q.length:'–'),h('td',{class:'num'},qn?pct(qo,qn)+'%':'–'),h('td',{},u.lab?({explorado:'Explorado',aberto:'Aberto',novo:'–'})[labState(u)]:'sem laboratório'))});
+      h('td',{class:'num'},s.best!=null?s.best+' de '+u.q.length:'–'),h('td',{class:'num'},qn?pct(qo,qn)+'%':'–'),h('td',{},u.lab?(()=>{const p=labProg(u),st=labState(u);return st==='explorado'?'Concluído ('+p.done+'/'+p.total+')':st==='parcial'?'Parcial ('+p.done+'/'+p.total+')':st==='aberto'?'Aberto':'–'})():'sem laboratório'))});
   const weak=UNITS.map(u=>{const qn=u.q.reduce((a,q)=>a+((S.qs[q.id]||{}).n||0),0),qo=u.q.reduce((a,q)=>a+((S.qs[q.id]||{}).ok||0),0);return{u,qn,p:qn?qo/qn:1}}).filter(x=>x.qn>=4&&x.p<.7).sort((a,b)=>a.p-b.p).slice(0,3);
   setView('Meu progresso',
     h('h1',{},'Meu progresso'),

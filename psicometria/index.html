@@ -1243,25 +1243,56 @@ document.addEventListener('keydown',e=>{if(e.target!==document.body&&e.target!==
 route();
 
 
-/* Integração com o AVA: registra, só neste navegador (chave lab-ava:v1), que o módulo foi explorado
-   (3 interações distintas no simulador). Nenhum dado é enviado; o AVA lê o mesmo armazenamento local. */
+/* Integração com o AVA: registra, só neste navegador (chave lab-ava:v1), quais tarefas de cada módulo foram feitas.
+   Cada tarefa é uma condição sobre os controles do simulador (valores e cliques). Nada é enviado; o AVA lê o mesmo armazenamento local. */
 (function(){
-  var K='lab-ava:v1',LAB='psi',last=0;
+  var K='lab-ava:v1',LAB='psi';
   function rd(){try{var v=JSON.parse(localStorage.getItem(K));if(v&&v.v===1&&v.t&&typeof v.t==='object')return v}catch(e){}return{v:1,t:{}}}
-  function note(){var d=document.createElement('div');d.setAttribute('role','status');
-    d.textContent='✓ Atividade registrada no AVA (somente neste navegador).';
+  function note(m){var d=document.createElement('div');d.setAttribute('role','status');d.textContent=m;
     d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99;background:#16202e;color:#fff;padding:10px 14px;border-radius:10px;font:600 .9rem system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:90vw';
     document.body.appendChild(d);setTimeout(function(){d.remove()},5000)}
-  function hit(mod){
-    if(!mod)return;var now=Date.now();if(now-last<700)return;last=now;
-    var v=rd(),k=LAB+':'+mod,x=v.t[k]||{n:0};if(x.n>=3)return;
-    x.n++;x.d=Math.floor(now/864e5);v.t[k]=x;
+  var abs=Math.abs;
+  function C(){var s=document.querySelector('section[aria-label="Simulador"]');return s?Array.prototype.slice.call(s.querySelectorAll('input,select,button')):[]}
+  var TK={
+    medir:{a:function(c){return c.v(3)<=0.45},b:function(c){return c.v(3)>=0.97}},
+    itens:{a:function(c){return c.c(3)},b:function(c){if(c.c(4)&&!c.c(5))c.m.w=1;return !!c.m.w&&c.c(4)&&c.c(5)}},
+    consistencia:{a:function(c){return c.c(5)&&c.v(2)>=25},b:function(c){return c.c(6)&&c.v(7)>=0.2&&c.v(7)<=0.4}},
+    estabilidade:{a:function(c){return c.v(2)<=0.72},b:function(c){return c.v(4)>=7}},
+    conteudo:{a:function(c){return c.v(2)<=3},b:function(c){return c.v(2)>=10}},
+    convergente:{a:function(c){return c.v(3)>=0.98&&c.v(4)<=0.70&&c.v(5)>=0.75},b:function(c){return c.v(6)>=0.65}},
+    policorica:{a:function(c){return c.v(3)<=2&&c.v(4)>=0.75},b:function(c){return c.v(3)>=7&&abs(c.v(4))<=0.1}},
+    afe:{a:function(c){return c.c(4)&&c.v(7)>=0.45&&c.c(14)},b:function(c){return c.v(2)<=100}},
+    afc:{a:function(c){return c.c(7)&&c.v(4)<=0.6},b:function(c){return c.v(2)>=800}},
+    estimadores:{a:function(c){return c.v(3)<=2&&c.v(4)>=0.7},b:function(c){return c.v(3)>=7&&abs(c.v(4))<=0.1}},
+    invariancia:{a:function(c){return c.v(5)>=0.28},b:function(c){return c.v(5)<=0.02&&c.v(6)>=0.45},c:function(c){return c.c(7)&&(c.v(5)>=0.28||c.v(6)>=0.45)}},
+    bifatorial:{a:function(c){return c.v(5)>=0.55&&c.v(4)<=0.45},b:function(c){return c.v(5)<=0.25}},
+    tri:{a:function(c){return c.v(5)>=2.5},b:function(c){return c.c(8)&&abs(c.v(9))>=0.5}},
+    dif:{a:function(c){return c.v(4)<=0.05&&c.v(5)<=0.05&&c.v(6)>=0.4},b:function(c){return c.v(3)>=1800&&c.v(4)>=0.2&&c.v(4)<=0.4}},
+    normas:{a:function(c){return c.v(2)>=39},b:function(c){return c.v(4)>=c.v(2)+2*c.v(3)-1.5}},
+    roc:{a:function(c){return c.v(3)<=3},b:function(c){if(c.clk(6))c.m.y=1;if(c.clk(7))c.m.s=1;return !!c.m.y&&!!c.m.s},c:function(c){return c.v(2)<=0.05}},
+    evidencia:{a:function(c){if(c.ev.ty==='change'&&c.ev.ix>=0&&c.ev.ix<8)c.add('r',c.ev.ix);return Object.keys(c.m.r||{}).length>=3},b:function(c){return c.clk(8)}}
+  };
+  function run(mod,info){
+    var T=TK[mod];if(!T||!mod)return;
+    var v=rd(),key=LAB+':'+mod,x=v.t[key]||{};
+    if(typeof x!=='object'||!x)x={};
+    x.k=x.k&&typeof x.k==='object'?x.k:{};x.m=x.m&&typeof x.m==='object'?x.m:{};
+    var ids=Object.keys(T),before=ids.filter(function(i){return x.k[i]}).length,m=x.m;
+    var c={m:m,ev:info,v:function(i){var e=C()[i];return e?parseFloat(e.value):NaN},c:function(i){var e=C()[i];return !!(e&&e.checked)},
+      clk:function(i){return info.ty==='click'&&info.ix===i},chg:function(i){return info.ty==='change'&&info.ix===i},
+      inc:function(n){m[n]=Math.min(999,(m[n]||0)+1);return m[n]},get:function(n){return m[n]||0},
+      add:function(n,val){m[n]=m[n]&&typeof m[n]==='object'?m[n]:{};m[n][String(val).slice(0,40)]=1;return Object.keys(m[n]).length}};
+    ids.forEach(function(i){if(!x.k[i]){try{if(T[i](c))x.k[i]=1}catch(e){}}});
+    var after=ids.filter(function(i){return x.k[i]}).length;
+    x.d=Math.floor(Date.now()/864e5);v.t[key]=x;
     try{localStorage.setItem(K,JSON.stringify(v))}catch(e){return}
-    if(x.n===3)note()}
+    if(after>before)note(after===ids.length?'✓ Módulo concluído no AVA (somente neste navegador).':'✓ Tarefa registrada no AVA: '+after+' de '+ids.length+'.')}
   ['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(e){
-    var t=e.target;if(!t||!t.closest||!t.closest('section[aria-label="Simulador"]'))return;
-    if(ev==='click'&&!t.closest('button,select,summary,[role=radio],label'))return;
-    hit(typeof cur!=='undefined'&&cur?cur.id:null)},true)});
+    var t=e.target;if(!t||!t.closest)return;var sec=t.closest('section[aria-label="Simulador"]');if(!sec)return;
+    var b=t.closest('button,select,input');if(!b)return;
+    var info={ty:ev,ix:Array.prototype.indexOf.call(sec.querySelectorAll('input,select,button'),b)};
+    var mod=typeof cur!=='undefined'&&cur?cur.id:null;
+    setTimeout(function(){run(mod,info)},40)},true)});
 })();
 </script>
 </body>
