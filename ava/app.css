@@ -164,3 +164,34 @@ tr:last-child td{border-bottom:0}
 }
 
 .missed{margin:10px 0 0;padding-left:1.1em}.missed li{margin:0 0 10px}
+
+/* auditoria UX/UI */
+.opt.right::after,.opt.wrong::after{margin-left:auto;padding-left:10px;font-size:.82rem;font-weight:700;white-space:nowrap;align-self:center}
+.opt.right::after{content:"✓ Resposta certa";color:var(--ok)}
+.opt.wrong::after{content:"✗ Sua resposta";color:var(--bad)}
+@media(max-width:520px){.opt.right::after,.opt.wrong::after{white-space:normal;text-align:right;max-width:6.5em}}
+@media(max-width:860px){
+  .brand small{display:none}
+  .brand b{font-size:1rem}
+  .bar{flex-wrap:wrap;padding-top:4px;padding-bottom:4px}
+}
+@media(max-width:640px){
+  .stepper{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;margin-left:-18px;margin-right:-18px;padding:2px 18px 8px;-webkit-overflow-scrolling:touch}
+  .stepper li{flex:none}
+  .stepper a{white-space:nowrap}
+  .tw.cards{border:0;background:transparent;overflow:visible}
+  .tw.cards table,.tw.cards tbody,.tw.cards tr,.tw.cards td{display:block;width:100%}
+  .tw.cards thead{position:absolute;left:-9999px}
+  .tw.cards tr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 12px}
+  .tw.cards td{border:0;padding:4px 0;text-align:left}
+  .tw.cards td::before{content:attr(data-label);display:block;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+  .tw.cards td.num{text-align:left}
+  .cycle{grid-template-columns:1fr 1fr;gap:8px}
+  .cycle li{padding:10px 12px;font-size:.92rem}
+}
+@media(max-width:860px){
+  .bar{flex-wrap:wrap}
+  .brand{flex:1 1 0;min-width:0}
+  .brand b{font-size:.95rem}
+  #menuBtn{flex:none}
+}

@@ -35,9 +35,10 @@ const pct=(a,b)=>b?Math.round(100*a/b):0;
 
 /* ---------- estado (somente no navegador) ---------- */
 const KEY='ava-ep:v1';
+let storageOK=true;
 let S=load();
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===1)return v}catch(e){}return{v:1,units:{},rev:{},qs:{},last:null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}updBadge()}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===1)return v}catch(e){storageOK=false}return{v:1,units:{},rev:{},qs:{},last:null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}updBadge()}
 const U=id=>S.units[id]||(S.units[id]={});
 const isDone=id=>!!(S.units[id]&&S.units[id].done);
 const dueIds=()=>Object.keys(S.rev).filter(id=>qById[id]&&S.rev[id].d<=today());
@@ -70,7 +71,7 @@ function runQuiz(items,{onAnswer,onDone,againLabel}){
     live.replaceChildren();
     root.replaceChildren(...clean([
       h('div',{class:'qh'},h('span',{class:'chip'},'Pergunta '+(i+1)+' de '+items.length),h('span',{class:'chip gold'},LEVELS[q.l]||'')),
-      fs,btn,live]));
+      fs,live,btn]));
     btn.onclick=()=>{
       const sel=fs.querySelector('input:checked');if(!sel)return;
       const ok=+sel.value===0;if(ok)right++;
@@ -96,7 +97,12 @@ function runQuiz(items,{onAnswer,onDone,againLabel}){
 
 /* ---------- views ---------- */
 const view=$('#app');
-function setView(title,...kids){document.title=title+' · AVA Estatística e Psicometria';view.replaceChildren(...kids.flat(Infinity).filter(x=>x!=null&&x!==false))}
+function setView(title,...kids){document.title=title+' · AVA Estatística e Psicometria';
+  const warn=storageOK?null:h('div',{class:'callout',role:'alert'},h('p',{},h('b',{},'O navegador está bloqueando o armazenamento. '),'Você pode estudar normalmente, mas o progresso e a revisão não serão salvos ao fechar a página. Tente sair da navegação privada ou liberar o armazenamento do site.'));
+  view.replaceChildren(...clean([warn,kids]));
+  $$('.tw.cards table',view).forEach(t=>{const hs=$$('thead th',t).map(x=>x.textContent);$$('tbody tr',t).forEach(tr=>Array.from(tr.children).forEach((td,i)=>{td.dataset.label=hs[i]||''}))});
+}
+function vNotFound(){setView('Página não encontrada',h('h1',{},'Página não encontrada'),h('p',{},'O endereço não corresponde a nenhuma unidade ou página deste ambiente.'),h('p',{},h('a',{class:'btn',href:'#/'},'Ir para o início')))}
 const unitLink=(id,txt)=>h('a',{href:'#/u/'+id},txt||byId[id].t);
 const chipTrail=t=>h('span',{class:'chip '+t.cls},t.curto);
 
@@ -111,16 +117,16 @@ function vHome(){
       h('p',{class:'kicker'},'Ambiente virtual de aprendizagem'),
       h('h1',{},'Aprenda estatística e psicometria fazendo, não só lendo.'),
       h('p',{class:'lead'},'Duas trilhas ligadas aos laboratórios interativos: você prevê, explora os dados, verifica o que entendeu e revisa no tempo certo. Foi pensado para quem estuda ou trabalha com avaliação psicológica e pesquisa. Sem cadastro.')),
-    h('ol',{class:'cycle'},
-      h('li',{},h('b',{},'Prever'),'Cada unidade começa com uma pergunta para você pensar antes de ver a resposta.'),
-      h('li',{},h('b',{},'Explorar'),'Mexa nos dados no laboratório e veja o conceito acontecer.'),
-      h('li',{},h('b',{},'Verificar'),'Quatro ou cinco perguntas com explicação imediata. Acertando 75% ou mais, a unidade conta como concluída.'),
-      h('li',{},h('b',{},'Revisar'),'As perguntas que você errou voltam depois de 1, 3, 7 dias ou mais.')),
     cont?h('section',{class:'card',style:'margin-bottom:18px','aria-labelledby':'hc'},
       h('p',{class:'kicker',id:'hc'},started?'Continue de onde parou':'Comece por aqui'),
       h('h2',{style:'margin-bottom:6px'},cont.t),
       h('p',{class:'muted'},chipTrail(trailOf(cont.tr))," ~"+cont.min+' min'),
       h('a',{class:'btn '+trailOf(cont.tr).cls,href:'#/u/'+cont.id},started?'Continuar a unidade':'Abrir a primeira unidade')):null,
+    h('ol',{class:'cycle'},
+      h('li',{},h('b',{},'Prever'),'Cada unidade começa com uma pergunta para você pensar antes de ver a resposta.'),
+      h('li',{},h('b',{},'Explorar'),'Mexa nos dados no laboratório e veja o conceito acontecer.'),
+      h('li',{},h('b',{},'Verificar'),'Quatro ou cinco perguntas com explicação imediata. Acertando 75% ou mais, a unidade conta como concluída.'),
+      h('li',{},h('b',{},'Revisar'),'As perguntas que você errou voltam depois de 1, 3, 7 dias ou mais.')),
     due?h('section',{class:'callout'},h('p',{},h('b',{},due+(due>1?' perguntas estão':' pergunta está')+' esperando revisão. '),h('a',{href:'#/revisao'},'Revisar agora (cerca de '+Math.max(2,Math.ceil(Math.min(due,10)/2))+' min)'))):null,
     h('div',{class:'grid'},TRAILS.map(t=>{const st=trailStats(t.id);
       return h('article',{class:'card trail-card '+t.cls},
@@ -132,7 +138,7 @@ function vHome(){
 }
 
 function vTrail(tid){
-  const t=trailOf(tid);if(!t)return vHome();
+  const t=trailOf(tid);if(!t)return vNotFound();
   const st=trailStats(tid);const blocks=[];
   UNITS.filter(u=>u.tr===tid).forEach(u=>{let b=blocks.find(x=>x.n===u.b);if(!b)blocks.push(b={n:u.b,us:[]});b.us.push(u)});
   let k=0;
@@ -152,7 +158,7 @@ function vTrail(tid){
 function section(id,title,...kids){return h('section',{class:'usec',id:'s-'+id,'aria-labelledby':'sh-'+id},h('h2',{id:'sh-'+id,tabindex:'-1'},title),...kids)}
 
 function vUnit(id){
-  const u=byId[id];if(!u)return vHome();const t=trailOf(u.tr);
+  const u=byId[id];if(!u)return vNotFound();const t=trailOf(u.tr);
   U(id).seen=true;S.last=id;save();
   const order=UNITS.filter(x=>x.tr===u.tr);const idx=order.indexOf(u);
   const secs=[];const add=(k,l,el)=>{secs.push([k,l]);return el};
@@ -249,7 +255,7 @@ function vStandards(){
     h('p',{class:'lead muted'},'As Standards for Educational and Psychological Testing (AERA, APA e NCME, 2014) são a referência deste AVA: as unidades de Psicometria citam os padrões que se aplicam a cada tema.'),
     h('div',{class:'callout'},h('p',{},h('b',{},'Como o livro é usado aqui. '),'O livro tem direitos autorais e não pode ser reproduzido sem autorização. Por isso este ambiente apresenta resumos em palavras próprias, indica o capítulo e o número do padrão, e não copia trechos. Para decisões profissionais, consulte o texto oficial.')),
     h('h2',{},'Mapa dos capítulos'),
-    h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Parte'),h('th',{},'Capítulo'),h('th',{},'Ideia central'),h('th',{},'Unidades relacionadas'))),
+    h('div',{class:'tw cards'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Parte'),h('th',{},'Capítulo'),h('th',{},'Ideia central'),h('th',{},'Unidades relacionadas'))),
       h('tbody',{},ST.map(c=>h('tr',{},h('td',{},c.parte),h('td',{},c.cap+'. '+c.pt,h('br'),h('span',{class:'small muted'},c.en)),h('td',{},c.txt),
         h('td',{},c.units&&c.units.length?c.units.filter(x=>byId[x]).map((x,i)=>[i?' · ':'',h('a',{href:'#/u/'+x,title:byId[x].t},(byId[x].tr==='estatistica'?'E':'P')+(+x.slice(1))+' '+byId[x].t.split(':')[0])]):h('span',{class:'muted'},'Fora do escopo desta versão'))))))),
     h('h2',{style:'margin-top:30px'},'Matriz de especificação das verificações'),
@@ -277,7 +283,7 @@ function vProgress(){
     h('div',{class:'grid'},TRAILS.map(t=>{const st=trailStats(t.id);return h('div',{class:'card'},h('h2',{},t.curto),
       h('div',{class:'bar-track '+t.cls},h('i',{style:'width:'+st.pct+'%'})),h('p',{class:'small muted',style:'margin:8px 0 0'},st.done+' de '+st.total+' unidades concluídas ('+st.pct+'%)'))})),
     weak.length?h('div',{class:'callout',style:'margin-top:18px'},h('p',{},h('b',{},'Vale rever: '),weak.map((w,i)=>[i?', ':'',unitLink(w.u.id),' ('+Math.round(w.p*100)+'% de acertos)']),'.')):null,
-    h('div',{class:'tw',style:'margin-top:18px'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Trilha'),h('th',{},'Unidade'),h('th',{},'Situação'),h('th',{class:'num'},'Melhor'),h('th',{class:'num'},'Acertos'),h('th',{},'Lab.'))),h('tbody',{},rows))),
+    h('div',{class:'tw cards',style:'margin-top:18px'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Trilha'),h('th',{},'Unidade'),h('th',{},'Situação'),h('th',{class:'num'},'Melhor'),h('th',{class:'num'},'Acertos'),h('th',{},'Lab.'))),h('tbody',{},rows))),
     h('div',{class:'noprint',style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:18px'},
       h('button',{class:'btn',type:'button',onclick:()=>window.print()},'Imprimir ou salvar em PDF'),
       h('button',{class:'btn ghost',type:'button',onclick:()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=h('a',{href:URL.createObjectURL(b),download:'ava-progresso.json'});document.body.append(a);a.click();a.remove()}},'Exportar progresso'),
@@ -298,10 +304,11 @@ function route(first){
   if(r==='trilha')nav='trilha-'+p[1];if(r==='u'&&byId[p[1]])nav='trilha-'+byId[p[1]].tr;
   $$('#nav a').forEach(a=>a.dataset.r===nav?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('#nav').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
-  ({home:vHome,trilha:()=>vTrail(p[1]),u:()=>vUnit(p[1]),revisao:vReview,glossario:vGloss,standards:vStandards,progresso:vProgress,sobre:vAbout}[r]||vHome)();
+  ({home:vHome,trilha:()=>vTrail(p[1]),u:()=>vUnit(p[1]),revisao:vReview,glossario:vGloss,standards:vStandards,progresso:vProgress,sobre:vAbout}[r]||vNotFound)();
   window.scrollTo(0,0);if(!first)$('#conteudo').focus({preventScroll:true});
 }
 $('#menuBtn').addEventListener('click',e=>{const o=$('#nav').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',String(o))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#nav').classList.contains('open')){$('#nav').classList.remove('open');const b=$('#menuBtn');b.setAttribute('aria-expanded','false');b.focus()}});
 window.addEventListener('hashchange',()=>route(false));
 updBadge();route(true);
 })();
