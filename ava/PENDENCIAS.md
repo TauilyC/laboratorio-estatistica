@@ -19,10 +19,16 @@ Este conteúdo foi redigido com apoio de IA e **precisa de revisão por especial
 - [ ] O AVA não reproduz trechos das *Standards*; manter assim. Qualquer citação literal exige permissão dos editores (AERA/APA/NCME).
 
 ## Técnico
-- [ ] Os laboratórios de Estatística e o hub carregam fontes do Google (envia o IP a terceiros). Incorporar as fontes ao site resolve; o AVA já não usa fontes externas.
+- [x] Fontes do Google removidas: Bricolage Grotesque e Source Sans 3 agora são servidas pelo próprio site (`estatistica/fonts`, licença OFL). Nota: só o Laboratório de Estatística usava fontes externas; o hub e o de Psicometria não.
 - [ ] Os laboratórios usam o `localStorage` com chaves próprias; o AVA usa `ava-ep:v1`. Não há sincronização entre aparelhos (há exportar/importar).
 - [ ] Teste de leitor de tela (NVDA/VoiceOver) em uma unidade completa e no quiz.
 - [ ] Verificar o site publicado em `/ava/` depois do deploy.
 
 ## Auditoria científica (v1.0)
 Ver `AUDITORIA.md`.
+
+## Segurança e LGPD (ver `AUDITORIA-SEGURANCA-LGPD.md`)
+- [ ] **Identificar o responsável** no aviso de privacidade (nome e canal de contato próprio, como e-mail). Hoje o aviso aponta para as *issues* do repositório público (art. 9º, III e IV).
+- [ ] Confirmar com a Guara Cloud: retenção e finalidade dos logs de acesso, localização dos dados e HTTPS obrigatório com redirecionamento.
+- [ ] Revogar a chave de API da Guara Cloud criada e nunca usada.
+- [ ] Ativar, no GitHub, o alerta de vulnerabilidades (Dependabot) e a proteção da branch `main`.

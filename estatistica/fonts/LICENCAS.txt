@@ -1,0 +1,4 @@
+Fontes incluídas (subconjunto latino, formato woff2):
+- Bricolage Grotesque, © The Bricolage Grotesque Project Authors.
+- Source Sans 3, © Adobe (Source is a trademark of Adobe).
+Ambas licenciadas sob a SIL Open Font License 1.1 (https://openfontlicense.org), que permite uso, estudo e redistribuição, inclusive em sites.

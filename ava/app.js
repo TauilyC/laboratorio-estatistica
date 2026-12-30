@@ -11,10 +11,10 @@ const TRAILS=[
 const LEVELS={L:'Lembrar',C:'Compreender',A:'Aplicar',N:'Analisar'};
 const need=n=>Math.ceil(.75*n); // acertos mínimos (75%): 3 de 4, 4 de 5
 const INTERVALS=[1,3,7,16,35,70]; // dias
-const UNITS=A.units; const byId={}; UNITS.forEach(u=>byId[u.id]=u);
+const UNITS=A.units; const byId=Object.create(null); UNITS.forEach(u=>byId[u.id]=u);
 const trailOf=id=>TRAILS.find(t=>t.id===id);
 UNITS.forEach(u=>{u.q=u.q.map((r,i)=>({id:u.id+'-q'+(i+1),u:u.id,l:r[0],p:r[1],o:[r[2],r[3],r[4],r[5]],e:r[6]}))});
-const ALLQ=UNITS.flatMap(u=>u.q); const qById={}; ALLQ.forEach(q=>qById[q.id]=q);
+const ALLQ=UNITS.flatMap(u=>u.q); const qById=Object.create(null); ALLQ.forEach(q=>qById[q.id]=q);
 
 /* ---------- utilidades ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -36,7 +36,27 @@ const pct=(a,b)=>b?Math.round(100*a/b):0;
 /* ---------- estado (somente no navegador) ---------- */
 const KEY='ava-ep:v1';
 let storageOK=true;
-let S=load();
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const int=(x,lo,hi,d)=>{x=Number(x);return Number.isFinite(x)?Math.min(hi,Math.max(lo,Math.trunc(x))):d};
+/* Aceita apenas o formato esperado: ids existentes, números limitados, sem chaves estranhas. */
+function sane(v){
+  const o={v:1,units:{},rev:{},qs:{},last:null};
+  if(!v||typeof v!=='object'||Array.isArray(v))return o;
+  if(v.units&&typeof v.units==='object')Object.keys(v.units).forEach(id=>{
+    if(!own(byId,id))return;const x=v.units[id];if(!x||typeof x!=='object')return;const n={};
+    if(x.seen===true)n.seen=true;if(x.done===true)n.done=true;if(x.lab===true)n.lab=true;
+    if(x.best!=null){const b=int(x.best,0,50,null);if(b!==null)n.best=b}
+    o.units[id]=n});
+  if(v.rev&&typeof v.rev==='object')Object.keys(v.rev).forEach(id=>{
+    if(!own(qById,id))return;const x=v.rev[id];if(!x||typeof x!=='object')return;
+    o.rev[id]={b:int(x.b,0,INTERVALS.length-1,0),d:int(x.d,0,1e6,today())}});
+  if(v.qs&&typeof v.qs==='object')Object.keys(v.qs).forEach(id=>{
+    if(!own(qById,id))return;const x=v.qs[id];if(!x||typeof x!=='object')return;
+    const n2=int(x.n,0,1e6,0);o.qs[id]={n:n2,ok:Math.min(n2,int(x.ok,0,1e6,0))}});
+  if(typeof v.last==='string'&&own(byId,v.last))o.last=v.last;
+  return o;
+}
+let S=sane(load());
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.v===1)return v}catch(e){storageOK=false}return{v:1,units:{},rev:{},qs:{},last:null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}updBadge()}
 const U=id=>S.units[id]||(S.units[id]={});
@@ -300,7 +320,7 @@ function vStandards(){
 function vProgress(){
   const file=h('input',{type:'file',accept:'application/json',class:'noprint',style:'display:none',onchange:e=>{
     const f=e.target.files[0];if(!f)return;const r=new FileReader();
-    r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||v.v!==1||typeof v.units!=='object')throw 0;S=v;save();vProgress();alert('Progresso importado.')}catch(x){alert('Arquivo inválido. Use um arquivo exportado por este AVA.')}};r.readAsText(f)}});
+    r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||v.v!==1||typeof v.units!=='object')throw 0;S=sane(v);save();vProgress();alert('Progresso importado.')}catch(x){alert('Arquivo inválido. Use um arquivo exportado por este AVA.')}};r.readAsText(f)}});
   const rows=UNITS.map(u=>{const t=trailOf(u.tr),s=S.units[u.id]||{};
     const qn=u.q.reduce((a,q)=>a+((S.qs[q.id]||{}).n||0),0),qo=u.q.reduce((a,q)=>a+((S.qs[q.id]||{}).ok||0),0);
     return h('tr',{},h('td',{},t.curto),h('td',{},unitLink(u.id)),h('td',{},s.done?'Concluída':s.seen?'Em andamento':'Não iniciada'),
