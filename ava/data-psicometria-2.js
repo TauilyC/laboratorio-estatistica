@@ -70,7 +70,7 @@ aula:[
 [`Pressupostos e uso`,`<p>Unidimensionalidade, independência local e forma da curva. O modelo é exigente em amostra (em geral, centenas de pessoas). Para respostas em categorias (Likert), usa-se o modelo de resposta graduada. A TRI é a base de testes adaptativos e de bancos de itens.</p>`]],
 ponte:`<p>Ao selecionar uma versão curta de uma escala, a TRI ajuda a escolher os itens que mais informam na faixa do traço que interessa (por exemplo, a faixa clínica), e não apenas os de maior correlação média.</p>`,
 erros:[`Interpretar b como “percentual de acertos”.`,`Supor que a precisão é a mesma em toda a faixa do traço.`,`Aplicar o modelo sem checar a unidimensionalidade.`],
-std:[[`Capítulo 2, padrões 2.14 e 2.15, e capítulo 4, padrão 4.10`,`Quando a precisão varia entre níveis de escore, informe o erro padrão condicional ou a função de informação. O modelo usado na análise de itens e a amostra devem ser documentados.`]],
+std:[[`Capítulo 2, padrões 2.14 e 2.15, e capítulo 4, padrão 4.10`,`Informe o erro padrão de medida condicional em vários níveis de escore (2.14) e, se houver indício de que ele difere entre subgrupos, investigue e relate (2.15). O modelo usado na análise de itens e a amostra devem ser documentados (4.10).`]],
 refs:[`Embretson, S. E., & Reise, S. P. (2000). Item response theory for psychologists. Erlbaum.`,`Andrade, D. F., Tavares, H. R., & Valle, R. C. (2000). Teoria da Resposta ao Item: conceitos e aplicações. ABE.`],
 q:[
 [`L`,`No modelo 2PL, o parâmetro “a” representa…`,`a discriminação do item`,`a dificuldade do item`,`a probabilidade de acerto ao acaso`,`o erro padrão`,`a é a inclinação da curva característica do item.`],

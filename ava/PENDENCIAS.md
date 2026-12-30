@@ -23,3 +23,6 @@ Este conteúdo foi redigido com apoio de IA e **precisa de revisão por especial
 - [ ] Os laboratórios usam o `localStorage` com chaves próprias; o AVA usa `ava-ep:v1`. Não há sincronização entre aparelhos (há exportar/importar).
 - [ ] Teste de leitor de tela (NVDA/VoiceOver) em uma unidade completa e no quiz.
 - [ ] Verificar o site publicado em `/ava/` depois do deploy.
+
+## Auditoria científica (v1.0)
+Ver `AUDITORIA.md`.
