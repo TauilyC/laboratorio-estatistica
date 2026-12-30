@@ -31,7 +31,7 @@ Método: avaliação heurística (Nielsen), inspeção visual de capturas em 320
 2. **Botão "Responder" desabilitado** em cinza claro não explica por que está inativo. Trocar por "Escolha uma opção" ou manter ativo com mensagem.
 3. **Cartão das Standards no capítulo 1 ainda é longo no celular** (~480 px), por causa das 9 unidades relacionadas. Um "ver todas" recolhível resolveria.
 4. **Indicador de pergunta e de nível** (chips) é discreto. Uma barra de progresso do quiz daria noção de avanço.
-5. **Sem confirmação ao apagar o progresso?** Verificar se o botão pede confirmação (é irreversível, sem desfazer). Recomenda-se confirmar em diálogo acessível.
+5. **Confirmação ao apagar o progresso:** existe (diálogo nativo do navegador, com aviso de que é irreversível). Funciona, mas é visualmente destoante e pouco acessível em alguns leitores de tela; um diálogo próprio, com foco gerenciado, seria mais consistente.
 6. **Estados vazios:** a Revisão e Meu progresso sem dados mostram contagens zeradas. Mensagens orientadoras ("Responda uma unidade para começar a revisão") ajudam a primeira visita.
 7. **Menu móvel:** abre como lista vertical no topo. Para quem rola muito, um menu inferior fixo com os 3 destinos principais (Início, Trilhas, Revisão) é mais alcançável com o polegar.
 8. **Feedback ao concluir unidade:** só um bloco textual. Um momento de reconhecimento claro (e o link para a próxima unidade em destaque) reforça a motivação.
